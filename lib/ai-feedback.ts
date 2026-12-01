@@ -19,7 +19,19 @@ export function parseFeedbackResponse(response:unknown){
  if(typeof raw!=='string')return raw;
  try{return JSON.parse(raw.trim().replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));}catch{throw new Error('invalid AI JSON');}
 }
-export function arithmeticClaimsValid(text:string){for(const match of text.matchAll(/(-?\d{1,5})\s*([+\-×*÷/])\s*(-?\d{1,5})\s*=\s*(-?\d+(?:\.\d+)?)/g)){const a=Number(match[1]),b=Number(match[3]),value=match[2]==='+'?a+b:match[2]==='-'?a-b:['×','*'].includes(match[2])?a*b:b===0?NaN:a/b;if(!Number.isFinite(value)||Math.abs(value-Number(match[4]))>1e-8)return false;}return true;}
+export function arithmeticClaimsValid(text:string){
+ const normalized=text.normalize('NFKC').replaceAll('−','-');
+ for(const match of normalized.matchAll(/(-?\d+(?:\.\d+)?(?:\s*[+\-×*÷/]\s*-?\d+(?:\.\d+)?)+)\s*=\s*(-?\d+(?:\.\d+)?)/g)){
+  const tokens=match[1].match(/-?\d+(?:\.\d+)?|[+\-×*÷/]/g);
+  // Read signs as part of operands only where an operand is expected.
+  const pieces=match[1].replace(/\s+/g,'').match(/^(-?\d+(?:\.\d+)?)(.*)$/)!;
+  let term=Number(pieces[1]),total=0,sign=1;
+  const rest=pieces[2].matchAll(/([+\-×*÷/])(-?\d+(?:\.\d+)?)/g);
+  for(const step of rest){const value=Number(step[2]);if(step[1]==='*'||step[1]==='×')term*=value;else if(step[1]==='/'||step[1]==='÷')term=value===0?NaN:term/value;else{total+=sign*term;term=value;sign=step[1]==='+'?1:-1;}}
+  const value=total+sign*term;if(!tokens||!Number.isFinite(value)||Math.abs(value-Number(match[2]))>1e-8)return false;
+ }
+ return true;
+}
 export function safeMath(value:string){const v=value.normalize('NFKC').trim();return v.length<=100&&/^[\d\s.,;:+\-−×÷*/=<>()[\]가나다라마바사아→%□?]+$/.test(v)?v:'[개인정보 보호를 위해 생략]';}
 export function validateGenerated(value:unknown,ids:string[]):GeneratedFeedback{
  if(!value||typeof value!=='object')throw new Error('invalid AI response');const v=value as GeneratedFeedback;
