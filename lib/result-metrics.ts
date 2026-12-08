@@ -1,5 +1,5 @@
 import {mathematicalText} from './grading';
-export const MIN_DOMAIN_RESPONSES=3;
+export const MIN_DOMAIN_RESPONSES=4;
 export type DomainMetrics={total:number;answered:number;correct:number;incorrect:number;unanswered:number;pending:number;accuracy:number|null;reportable:boolean};
 type Item={domain:string;given?:string;blank?:boolean;correct:boolean;verdict?:string};
 export function responseMetrics(items:Item[]){

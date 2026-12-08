@@ -28,3 +28,10 @@ const messyItems=Array.from({length:20},(_,i)=>({id:'q'+(i+1),number:i+1,type:'s
 const messyAnswers={q1:'16',q3:'융',q7:'75',q16:'으',q18:'0',q20:'AQ'};
 assert.deepEqual(api.scanReviewSummary(messyItems,messyAnswers,{}),{remaining:20,reviewed:0,blank:14,ready:false});
 console.log('PASS: OCR drafts require review of every item, missing answers require explicit blank confirmation, edits invalidate review, incomplete choice/matching cannot be confirmed, and only corrected answers are graded.');
+
+// Bulk confirmation must skip blank/invalid answers and remain invalidated by later edits.
+const bulkItems=[...items],bulkAnswers={q1:'4',q2:'',q3:'99',q4:'1-가'};
+const bulk=api.confirmScanAnswers(bulkItems,bulkAnswers,{},['q1','q2','q3','q4','unknown','q1']);
+assert.deepEqual(Object.keys(bulk),['q1']);assert.equal(bulk.q1.blank,false);
+bulkAnswers.q1='5';assert.equal(api.isScanAnswerReviewed(bulkItems[0],bulkAnswers,bulk),false);
+console.log('PASS: bulk confirmation excludes blanks, incomplete matching, invalid choices and unknown IDs; later edits require confirmation again.');

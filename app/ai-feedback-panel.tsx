@@ -1,14 +1,15 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';
+import type {ItemFeedback} from '@/lib/diagnosis-model';
 import {RETRYABLE_AI_STATUSES,type GeneratedFeedback} from '@/lib/ai-feedback';
 
-type Props={assessmentId:string;teacher:boolean;numbers?:Record<string,number>;compact?:boolean};
+type Props={feedback?:ItemFeedback[]|null;assessmentId:string;teacher:boolean;numbers?:Record<string,number>;compact?:boolean};
 type FeedbackState={status:string;content?:GeneratedFeedback;revision?:number};
 const canGenerate=(status:string)=>status==='not-generated'||RETRYABLE_AI_STATUSES.includes(status);
 function statusMessage(status:string){
   switch(status){
     case 'pending': return 'AI가 피드백을 준비하고 있어요. 잠시 기다려 주세요.';
-    case 'review': return '요청한 피드백을 선생님이 확인하고 있어요. 확인이 끝나면 여기에서 볼 수 있어요.';
+    case 'review': return 'AI 피드백 생성은 완료됐고, 교사 승인을 기다리고 있어요. 교사가 검토를 완료하면 여기에서 볼 수 있어요. 아래 기본 풀이는 지금 볼 수 있어요.';
     case 'failed': return '지금은 피드백을 만들지 못했어요. 잠시 후 다시 요청해 주세요. 문항별 풀이도 볼 수 있어요.';
     case 'quota': return '오늘 무료로 받을 수 있는 피드백을 모두 사용했어요. 다음 날 다시 요청해 주세요.';
     case 'disabled': return '지금은 AI 피드백을 준비 중이에요. 아래 문항별 풀이를 먼저 살펴봐요.';
@@ -24,7 +25,7 @@ export default function AiFeedbackPanel(props:Props){
   return <FeedbackPanel key={`${props.assessmentId}:${props.teacher}`} {...props}/>;
 }
 
-function FeedbackPanel({assessmentId,teacher,numbers={},compact=false}:Props){
+function FeedbackPanel({assessmentId,teacher,numbers={},compact=false,feedback}:Props){
   const label=(id:string)=>numbers[id]?numbers[id]+'번 문항':'이전 문항';
   const [busy,setBusy]=useState(false),[data,setData]=useState<FeedbackState|null>(null);
   const [draft,setDraft]=useState(''),[error,setError]=useState(''),[refresh,setRefresh]=useState(0);
@@ -76,16 +77,19 @@ function FeedbackPanel({assessmentId,teacher,numbers={},compact=false}:Props){
     finally{inFlight.current=false;setBusy(false);}
   }
   function edit(content:GeneratedFeedback){setData(current=>current?{...current,content}:current);setDraft(JSON.stringify(content));}
-  const visible=(teacher||requested)&&data?.content;
+  const visible=(teacher||requested||data?.status==='approved')&&data?.content;
+  const basics=(feedback??[]).filter(item=>!item.correct&&!item.blank&&item.verdict!=='review');
   return <section className="panel dashboard-panel" aria-label="AI 학습 피드백">
     <h3>맞춤 학습 피드백</h3>
     {error&&<p className="alert" role="alert">{error}</p>}
     {visible?<>
       <p>{visible.summary}</p><ol>{visible.nextSteps.map((step,index)=><li key={index}>{step}</li>)}</ol>
       {!compact&&visible.items.map(item=><article key={item.questionId}><strong>{label(item.questionId)} · {data.status==='approved'?'선생님 확인 완료':'교사 확인 필요'}</strong><p>{item.explanation}</p><p>힌트: {item.hint}</p></article>)}
-    </>:<p role="status">{busy?'AI 피드백을 요청하고 있어요. 잠시 기다려 주세요.':!data?'피드백을 확인하고 있어요.':!teacher&&!requested?'AI 피드백을 받고 싶다면 아래 버튼을 눌러 주세요. 선생님이 확인한 뒤 보여 드려요.':statusMessage(data.status)}</p>}
-    {!teacher&&(!requested||data&&canGenerate(data.status))&&<button type="button" className="button button-primary" disabled={busy||!data} onClick={()=>void generate()}>{busy?'AI 피드백 요청 중…':requested?'AI 피드백 다시 요청하기':'AI 피드백 받기'}</button>}
-    {!teacher&&requested&&!visible&&!busy&&<button type="button" className="button button-outline" onClick={()=>setRefresh(n=>n+1)}>피드백 상태 새로고침</button>}
+    </>:<p role="status">{busy?'AI 피드백을 요청하고 있어요. 잠시 기다려 주세요.':!data?'피드백을 확인하고 있어요.':!teacher&&!requested&&canGenerate(data.status)?'AI 피드백을 받고 싶다면 아래 버튼을 눌러 주세요. 기본 풀이는 아래에서 바로 볼 수 있어요.':statusMessage(data.status)}</p>}
+    {!teacher&&data&&canGenerate(data.status)&&<button type="button" className="button button-primary" disabled={busy||!data} onClick={()=>void generate()}>{busy?'AI 피드백 요청 중…':requested?'AI 피드백 다시 요청하기':'AI 피드백 받기'}</button>}
+    {!teacher&&data&&['review','pending'].includes(data.status)&&!visible&&!busy&&<button type="button" className="button button-outline" onClick={()=>{setRequested(true);setRefresh(n=>n+1);}}>승인 상태 새로고침</button>}
+    {teacher&&data?.status==='review'&&<p className="example-notice">학생은 아직 AI 피드백을 볼 수 없습니다. 아래 ‘AI 피드백 검토·수정’을 열어 확인하고 ‘검토 완료 · 학생에게 표시’를 눌러 주세요.</p>}
+    {!visible&&feedback&&<details className="basic-feedback" open><summary>바로 보는 기본 풀이 · {basics.length}문항</summary><p className="form-note">등록된 정답표와 선생님 풀이를 바탕으로 바로 제공하는 안내입니다. AI 승인과 별도로 볼 수 있어요.</p>{basics.map(item=><article key={item.id}><strong>{item.number}번 · {item.topic}</strong><p>{item.teacherGuidance||item.guidance}</p></article>)}{!basics.length&&<p>답을 적었지만 틀린 문항은 없습니다. 무응답 문항은 원래 문제를 다시 확인해 주세요.</p>}</details>}
     {teacher&&data&&!visible&&<p className="form-note">기본 풀이와 추천 연습도 이용할 수 있어요.</p>}
     {teacher&&data&&canGenerate(data.status)&&<button type="button" className="button button-outline" disabled={busy} onClick={()=>void generate()}>{busy?'확인 중…':'맞춤 피드백 생성·다시 확인'}</button>}
     {teacher&&!compact&&data?.content&&<details>
