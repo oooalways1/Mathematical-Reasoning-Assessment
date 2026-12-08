@@ -679,3 +679,12 @@
 .learning-journey .journey-tabs button{border:0;border-bottom:3px solid transparent}.learning-journey .journey-tabs button.active{border-bottom-color:#377cf5}
 
 .prepared-feedback>.section-heading{align-items:center;margin-bottom:18px}.prepared-feedback>.section-heading h3{margin:0}.prepared-item-body .other-hint{margin-top:16px}
+
+.prepared-summary .overall-comment{margin:0;font-size:19px;font-weight:550;line-height:1.95;color:#203b58;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:640px){.prepared-summary .overall-comment{font-size:18px;line-height:1.9}}
+
+.learning-journey .journey-tabs{grid-template-columns:repeat(6,1fr)}
+.submission-evidence{padding:24px;margin:20px 0}.submission-evidence>summary{font-size:19px;font-weight:750;cursor:pointer}.saved-answer-columns{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:18px;align-items:start}.saved-answer-columns>section{min-width:0}.saved-answer-columns label{display:flex;gap:12px;align-items:center;margin:12px 0;font-size:16px}.saved-answer-columns select{padding:10px;border:1px solid #c7d5e6;border-radius:8px;max-width:100%;min-width:0}.saved-original-preview{margin:14px 0}.saved-original-scroll{max-height:65vh;overflow:auto;background:#eef2f7;border:1px solid #cbd8e8;border-radius:12px;min-height:150px}.saved-original-scroll canvas,.saved-original-scroll img{display:block;width:100%;height:auto}.saved-answers-table{max-height:75vh;overflow:auto}.saved-answers-table th{position:sticky;top:0;background:#edf3fb}.saved-answers-table .data-table td{padding:14px 16px;font-size:17px}.submission-audit{border-top:1px solid #dce5ef;margin-top:20px;padding-top:18px}.submission-audit>summary{font-weight:650;cursor:pointer}
+@media(max-width:700px){.saved-answer-columns{grid-template-columns:1fr}.submission-evidence{padding:18px}.saved-original-scroll{max-height:50vh}.saved-answers-table{max-height:55vh}}
+
+.saved-answers-table .data-table{min-width:0;width:100%;table-layout:fixed}.saved-answers-table .data-table th,.saved-answers-table .data-table td{overflow-wrap:anywhere;text-align:left}.saved-answers-table .data-table th:first-child,.saved-answers-table .data-table td:first-child{width:88px;white-space:nowrap}

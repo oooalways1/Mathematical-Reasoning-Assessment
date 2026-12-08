@@ -4,14 +4,16 @@ import {getSkillGuide} from './skill-guides';
 import {diagnosticCoaching} from './adaptive-feedback';
 import {feedbackCatalogStats} from './feedback-applicability';
 import {caseById} from './feedback-cases';
+import {overallFeedback} from './overall-feedback';
 import {responseMetrics} from './result-metrics';
-export type PreparedFeedback={source:'prepared';catalog:typeof feedbackCatalogStats;summary:string;nextSteps:string[];items:{questionId:string;number:number;topic:string;outcome:'correct'|'incorrect'|'unanswered'|'review';caseId:string;message:string;explanation:string;hint:string;alternatives:{message:string;hint:string}[];steps:string[]}[]};
+export type PreparedFeedback={source:'prepared';catalog:typeof feedbackCatalogStats;summary:string;summaryAlternatives?:string[];summaryCase?:string;nextSteps:string[];items:{questionId:string;number:number;topic:string;outcome:'correct'|'incorrect'|'unanswered'|'review';caseId:string;message:string;explanation:string;hint:string;alternatives:{message:string;hint:string}[];steps:string[]}[]};
 /** Select stored guidance only; no network, model, approval, or usage reservation. */
 export function preparedFeedback(result:DiagnosisResult,previous?:DiagnosisResult):PreparedFeedback{
  const feedback=result.feedback??[],m=responseMetrics(feedback);
  if(!feedback.length)return {source:'prepared',catalog:feedbackCatalogStats,summary:'이전 진단에는 문항별 채점 정보가 없어 맞춤 풀이를 만들 수 없어요.',nextSteps:['원래 검사지와 결과를 선생님과 함께 확인해 주세요.'],items:[]};
+ const overall=overallFeedback(result,previous);
  const nextSteps=[...(m.unanswered?['무응답 문항은 원래 답안에 답이 있는지 먼저 확인해요.']:[]),...(m.incorrect?['다시 풀 문항의 안내를 읽고 관련 연습을 한 문제씩 해 봐요.']:[]),...(m.pending?['채점 확인이 필요한 답은 선생님과 함께 살펴봐요.']:[]),...(!m.incorrect&&!m.unanswered&&!m.pending?['잘 해결한 문제의 풀이를 말로 설명해 봐요.']:[])];
- return {source:'prepared',catalog:feedbackCatalogStats,summary:`${feedback.length}문항 중 정답 ${m.correct}개, 오답 ${m.incorrect}개, 무응답 ${m.unanswered}개${m.pending?`, 채점 확인 ${m.pending}개`:''}예요.`,nextSteps,items:feedback.map(item=>{
+ return {source:'prepared',catalog:feedbackCatalogStats,summary:overall.summary,summaryAlternatives:overall.alternatives,summaryCase:overall.caseId,nextSteps,items:feedback.map(item=>{
   // Match a trusted learning objective exactly. Never infer it from a custom question number.
   const blueprint=questionBlueprints[result.grade].find(candidate=>candidate.topic===item.topic&&candidate.domain===item.domain);
   const skill=blueprint?getSkillGuide(blueprint):!item.custom?item.skill:undefined;
