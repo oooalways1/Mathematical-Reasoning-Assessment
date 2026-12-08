@@ -634,3 +634,46 @@
 .scan-bulk-toolbar p{margin:0;font-size:14px;color:#236244}
 .scan-item-select input,.scan-bulk-toolbar input{width:20px;height:20px;flex-shrink:0;accent-color:#316bd3}
 @media(max-width:850px){.scan-review-columns{grid-template-columns:1fr;grid-template-rows:32dvh 48dvh;height:auto;min-height:0;max-height:none;gap:14px}.scan-review-original{height:32dvh}.scan-review-answers{height:48dvh}.scan-review-original>.muted,.scan-review-original>details{display:none}.scan-review-original h3{margin-bottom:6px}.scan-review-tools{margin-bottom:6px}.scan-review-original .scan-review-image{min-height:0}.scan-bulk-toolbar .button{width:100%}}
+
+/* Readable learning records: clear labels, strong contrast and a consistent type scale. */
+.learning-journey{font-size:18px;line-height:1.8;letter-spacing:-.012em;color:#24364b}
+.learning-journey h1{font-size:32px;font-weight:800;line-height:1.4}
+.learning-journey h2{font-size:26px;font-weight:750;line-height:1.5;margin:24px 0 16px}
+.learning-journey h3{font-size:21px;font-weight:750;line-height:1.55}
+.learning-journey p,.learning-journey .muted,.learning-journey .feedback-card p,.learning-journey .coaching-panel p{color:#34475d;font-size:18px;line-height:1.85}
+.learning-journey .form-note,.learning-journey small,.history-card p,.analysis-summary small{font-size:15px;color:#526176;line-height:1.7}
+.learning-journey .journey-tabs{gap:8px;padding:8px;border:1px solid #d7e1ee;border-radius:16px;background:#edf2f9}
+.learning-journey .journey-tabs button{font-size:18px;font-weight:700;color:#34475d;border-radius:10px;min-height:56px}
+.learning-journey .journey-tabs button.active{color:#174f9c;background:#fff;box-shadow:0 2px 8px #24406010}
+.learning-journey .result-picker{align-items:flex-start;color:#34475d;font-weight:650;font-size:17px}
+.learning-journey .result-picker select{font-size:16px;max-width:none;min-width:0;padding:14px;min-height:52px}
+.history-card{margin-bottom:24px;padding:28px}
+.history-card h3{margin:14px 0 8px;max-width:750px;overflow-wrap:anywhere}
+.history-card .badge{font-size:14px}.history-card p{margin-top:6px}
+.result-snapshot{display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px;padding:26px;background:white;border:1px solid #cbd8e9;border-radius:18px;margin:22px 0 30px}
+.result-snapshot.is-compact{margin:20px 0 0;padding:22px;background:#f7f9fd;border-color:#e0e7f0}
+.snapshot-score{border-right:1px solid #dbe4ef;padding-right:22px;display:flex;flex-direction:column;justify-content:center}
+.snapshot-score>span{font-size:16px;font-weight:650;color:#44566c}
+.snapshot-score>strong{font-size:48px;font-weight:800;line-height:1.4;color:#174f9c;font-variant-numeric:tabular-nums}
+.snapshot-score>strong small{font-size:17px;font-weight:600;color:#526176;white-space:nowrap}
+.outcome-counters{display:flex;gap:14px;flex-wrap:wrap}.outcome-counters>div{flex:1;min-width:100px;border-radius:12px;padding:12px 16px;background:#f1f5fa}
+.outcome-counters span{font-size:16px;font-weight:700;display:block}.outcome-counters strong{font-size:30px;font-weight:800;display:block;line-height:1.6}.outcome-counters strong small{font-size:14px;margin-left:6px;font-weight:500}
+.outcome-correct{color:#176344}.outcome-incorrect{color:#9a4a08}.outcome-unanswered{color:#4b596b}.outcome-review{color:#68429b}
+.outcome-strip{display:flex;height:14px;border-radius:8px;overflow:hidden;margin:16px 0 0;background:#e8edf4;gap:3px}
+.outcome-strip span{min-width:0}.outcome-strip .outcome-correct{background:#228764}.outcome-strip .outcome-incorrect{background:#dc883d}.outcome-strip .outcome-unanswered{background:#8d9bae}.outcome-strip .outcome-review{background:#8c6bbb}
+.learning-journey .result-areas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:stretch;gap:18px}
+.learning-journey .result-areas>span{padding:22px;font-size:19px;font-weight:700;border:1px solid #dce5f0;background:#f6f9ff}
+.learning-journey .result-areas strong{font-size:27px;line-height:1.6;margin:8px 0}.learning-journey .result-areas small{display:block;font-weight:450;line-height:1.9}
+.item-filters{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.item-filters button{padding:10px 16px;border:1px solid #cbd7e7;border-radius:24px;font-size:16px;font-weight:600;color:#34475d;background:white}
+.item-filters button[aria-pressed=true]{background:#eaf2ff;border-color:#397bea;color:#174f9c}.item-filters b{margin-left:7px;font-variant-numeric:tabular-nums}
+.learning-journey .feedback-card{padding:28px}.learning-journey .answer-comparison{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}.answer-comparison>span{padding:16px;background:#f5f8fc;border:1px solid #e0e7f0;border-radius:12px;font-size:16px}.answer-comparison b{display:block;font-size:24px;line-height:1.6;overflow-wrap:anywhere}
+.grading-review-disclosure{padding:20px;margin:20px 0}.grading-review-disclosure>summary{font-size:18px;font-weight:700;cursor:pointer}
+.prepared-feedback{padding:28px;margin:24px 0;border-color:#c8daef;background:#fff}
+.prepared-feedback h3{font-size:25px;margin:0 0 8px;color:#183650}.prepared-feedback .prepared-intro{color:#34475d;font-size:18px;line-height:1.8;margin:16px 0 22px}
+.prepared-summary{padding:22px;border-radius:14px;background:#eef6ff;border:1px solid #ccdef5;margin:20px 0}.prepared-summary strong{font-size:21px;color:#183650;line-height:1.7}.prepared-summary ol{padding-left:24px;margin:14px 0 0}.prepared-summary li{padding:5px 0;font-size:18px;color:#34475d;line-height:1.8}
+.prepared-items{display:grid;gap:16px;margin:22px 0}.prepared-item{border:1px solid #d2deed;border-radius:14px;overflow:hidden;background:white;color:#24364b}.prepared-item summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:18px;background:#f7f9fd;flex-wrap:wrap}.prepared-item summary>strong{flex:1;min-width:150px;font-size:18px;line-height:1.65}.prepared-item .badge{font-size:14px;font-weight:700}.question-number{font-size:19px;font-weight:800;color:#174f9c;white-space:nowrap}.prepared-item-body{padding:22px}.prepared-item-body p{font-size:18px;line-height:1.85;color:#34475d;margin:0 0 16px}.prepared-explanation{background:#f5f8fc;padding:18px;border-radius:12px;margin:18px 0}.prepared-explanation>b{font-size:17px;color:#174f9c}.prepared-explanation p{margin:8px 0 0}
+.thinking-steps{display:flex;list-style:none;padding:0;gap:12px;margin:20px 0;align-items:stretch}.thinking-steps li{flex:1;padding:16px 12px;border:1px solid #d0deef;border-radius:12px;background:#f6faff;font-size:16px;line-height:1.75;min-width:0}.thinking-steps b{display:flex;width:28px;height:28px;align-items:center;justify-content:center;border-radius:50%;background:#2867bb;color:white;font-size:15px;margin-bottom:10px}.thinking-steps span{display:block;color:#24364b}.prepared-item-body .coaching-next{border-top:1px solid #d9e3ef;padding-top:18px;margin:18px 0 0}
+@media(max-width:640px){.learning-journey{font-size:17px}.learning-journey h1{font-size:27px}.learning-journey h2{font-size:23px}.learning-journey .journey-tabs{display:flex;overflow-x:auto;padding:6px;gap:6px}.learning-journey .journey-tabs button{white-space:nowrap;min-width:100px;font-size:16px;padding:12px}.result-snapshot{grid-template-columns:1fr;gap:18px;padding:20px}.snapshot-score{border-right:0;border-bottom:1px solid #dbe4ef;padding:0 0 14px}.snapshot-score>strong{font-size:40px}.outcome-counters{gap:8px}.outcome-counters>div{padding:10px;min-width:70px}.outcome-counters strong{font-size:26px}.learning-journey .result-areas{grid-template-columns:1fr}.prepared-feedback,.learning-journey .feedback-card,.history-card{padding:20px}.learning-journey .answer-comparison{grid-template-columns:1fr}.thinking-steps{flex-direction:column}.thinking-steps li{display:flex;align-items:flex-start;gap:12px}.thinking-steps b{flex-shrink:0;margin:0}.prepared-item-body{padding:18px}.prepared-item summary{padding:16px}.prepared-summary strong{font-size:19px}}
+@media print{.prepared-feedback>button,.item-filters{display:none}.thinking-steps li,.prepared-item,.result-snapshot{break-inside:avoid}}
+
+.learning-journey .journey-tabs button{border:0;border-bottom:3px solid transparent}.learning-journey .journey-tabs button.active{border-bottom-color:#377cf5}

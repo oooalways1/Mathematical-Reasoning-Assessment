@@ -39,9 +39,7 @@ const localBindingConfig = {
 
 export default defineConfig(async ({ command }) => {
   const deployment=deploymentTarget(process.env,command);
-  // Production rollout enables the approved free-plan AI flow by default.
-  // Preview builds still require explicit opt-in and isolated resources.
-  const enableAi=process.env.NUMERACY_AI_BINDING==='true'||(command==='build'&&!deployment.preview&&process.env.NUMERACY_AI_BINDING!=='false');
+  // Feedback is selected from prewritten material; no external AI binding.
   // Use Miniflare's local Request.cf placeholder unless fetching is requested.
   process.env.CLOUDFLARE_CF_FETCH_ENABLED ??= "false";
   process.env.WRANGLER_SEND_METRICS ??= "false";
@@ -74,9 +72,9 @@ export default defineConfig(async ({ command }) => {
         inspectorPort: false,
         config: {
           ...localBindingConfig,
-          // Original files stay on the device; no paid object-storage binding.
+          // Small originals use D1; no paid object-storage binding.
           r2_buckets: [],
-          ...(enableAi ? {ai:{binding:'AI'},vars:{AI_ENABLED:'true',AI_FREE_PLAN_CONFIRMED:'true'}} : {}),
+          vars:{AI_ENABLED:'false',AI_FREE_PLAN_CONFIRMED:'false'},
           // Own-account deployments use the real D1 database. Keep the local
           // preview binding above so existing preview records stay available.
           ...(command === "build"
@@ -124,3 +122,4 @@ export default defineConfig(async ({ command }) => {
     ],
   };
 });
+
