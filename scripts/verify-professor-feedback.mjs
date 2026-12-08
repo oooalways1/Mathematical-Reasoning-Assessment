@@ -120,10 +120,10 @@ const overview=await detail(await api.overview.GET(request('/api/admin/overview'
 assert.equal((await api.diagnosis.POST(request('/api/diagnosis','POST',{formId:evidenceForm.id,keyVersion:evidenceForm.version,method:'scan',answers:scanAnswers,evidence:{initialAnswers:{q1:'7'},edits:[],reviewed:{}}},'student'))).status,400);
 console.log('PASS: regrade history/idempotency, isolated forms, unanswered persistence, small-domain suppression, OCR edits, exact-byte archive, owner/teacher access, guest/other-student denial, quota atomicity, role cookies, cohort statistics');
 
-// Q20 source: four multiplication-table gaps plus two rule-description gaps.
-const q20={...definition.items[0],id:'q20',number:20,answers:['4,9,20,15,3,3']};
-assert.equal(api.models.scoreEvaluation({...definition,items:[q20]},{q20:'4, 9, 20, 15, 3, 3'}).totalScore,100);
-assert.equal(api.models.scoreEvaluation({...definition,items:[q20]},{q20:'3, 3'}).totalScore,0);
+// Q20 response scope confirmed by the teacher: only the two rule-description blanks.
+const q20={...definition.items[0],id:'q20',number:20,answers:['3, 3']};
+assert.equal(api.models.scoreEvaluation({...definition,items:[q20]},{q20:'4, 9, 20, 15, 3, 3'}).totalScore,0);
+assert.equal(api.models.scoreEvaluation({...definition,items:[q20]},{q20:'3, 3'}).totalScore,100);
 assert.equal(api.models.scoreEvaluation({...definition,items:[q20]},{q20:''}).reviews.q20.status,'unanswered');
 
 // A different question body must never silently regrade old submissions.
