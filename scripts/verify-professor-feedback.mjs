@@ -101,7 +101,7 @@ const evidenceForm=(await detail(await api.admin.POST(request('/api/admin/evalua
 const scanAnswers={q1:'2',q2:'',q3:'8'};
 const scanSubmit=await detail(await api.diagnosis.POST(request('/api/diagnosis','POST',{formId:evidenceForm.id,keyVersion:evidenceForm.version,method:'scan',answers:scanAnswers,evidence:{initialAnswers:{q1:'7',q2:'',q3:'8'},edits:[{id:'q1',before:'7',after:'2',at:'2026-12-08T01:00:00Z'}],text:'1:7\n3:8',files:[{name:'test.pdf',size:100,type:'application/pdf'}],reviewed:{q1:{value:'2',blank:false},q2:{value:'',blank:true},q3:{value:'8',blank:false}}}},'student')));
 const scanId=scanSubmit.result.id;
-assert.equal(scanSubmit.result.unanswered,1);assert.equal(scanSubmit.result.incorrect,1);assert.equal(scanSubmit.result.correct,1);assert.deepEqual(scanSubmit.result.domains,{});
+assert.equal(scanSubmit.result.unanswered,1);assert.equal(scanSubmit.result.incorrect,1);assert.equal(scanSubmit.result.correct,1);assert.deepEqual(scanSubmit.result.domains,{'수와 연산':50});
 assert.equal(sql.prepare('SELECT response_state FROM grading_reviews WHERE assessment_id=? AND question_id=?').get(scanId,'q2').response_state,'unanswered');
 const studentView=(await api.data.readLearning('student-a',false)).results.find(r=>r.id===scanId);assert.equal(studentView.feedback.find(i=>i.id==='q2').verdict,'unanswered');assert.equal(studentView.unanswered,1);
 const audit=await detail(await api.evidence.GET(request('/api/assessment-evidence?assessmentId='+scanId,'GET',null,'student')));assert.equal(audit.evidence.edits.length,1);assert.equal(audit.evidence.finalAnswers.q1,'2');
@@ -118,7 +118,7 @@ const sessionResponse=await api.sessions.POST(request('/api/admin/session','POST
 const overview=await detail(await api.overview.GET(request('/api/admin/overview')));assert.equal(overview.stats.average,null);assert.ok(overview.assessments.every(r=>r.comparisonGroup));assert.notEqual(overview.assessments.find(r=>r.id===resultA.result.id).comparisonGroup,overview.assessments.find(r=>r.id===resultB.result.id).comparisonGroup);
 // Reject a forged/missing edit chain instead of claiming it is complete.
 assert.equal((await api.diagnosis.POST(request('/api/diagnosis','POST',{formId:evidenceForm.id,keyVersion:evidenceForm.version,method:'scan',answers:scanAnswers,evidence:{initialAnswers:{q1:'7'},edits:[],reviewed:{}}},'student'))).status,400);
-console.log('PASS: regrade history/idempotency, isolated forms, unanswered persistence, small-domain suppression, OCR edits, exact-byte archive, owner/teacher access, guest/other-student denial, quota atomicity, role cookies, cohort statistics');
+console.log('PASS: regrade history/idempotency, isolated forms, unanswered persistence, small-domain percentages, OCR edits, exact-byte archive, owner/teacher access, guest/other-student denial, quota atomicity, role cookies, cohort statistics');
 
 // Q20 response scope confirmed by the teacher: only the two rule-description blanks.
 const q20={...definition.items[0],id:'q20',number:20,answers:['3, 3']};
@@ -147,10 +147,10 @@ assert.ok(api.auth.roleCookies('fixture-token',7200,'student_session').getSetCoo
 console.log('PASS: incompatible questions skipped, 5-record paginated regrade, committed-interruption recovery, no duplicate histories, stale AI invalidation and reciprocal role separation');
 
 const three=Array.from({length:3},()=>({domain:'small',given:'2',correct:true}));
-assert.equal(api.metrics.responseMetrics(three).domainMetrics.small.reportable,false);
+assert.equal(api.metrics.responseMetrics(three).domainMetrics.small.reportable,true);
 assert.equal(api.metrics.responseMetrics([...three,{domain:'small',given:'3',correct:false}]).domainMetrics.small.reportable,true);
-assert.equal(api.metrics.responseMetrics([...three,{domain:'small',given:'',correct:false,blank:true}]).domainMetrics.small.reportable,false);
-console.log('PASS: three or fewer answered items use counts; four finalized responses enable domain percentages.');
+assert.equal(api.metrics.responseMetrics([...three,{domain:'small',given:'',correct:false,blank:true}]).domainMetrics.small.reportable,true);
+console.log('PASS: percentages include small domains whenever there is at least one finalized response.');
 
 // Prepared feedback is available immediately, including when historical AI review is pending.
 const aiBefore=sql.prepare('SELECT COUNT(*) n FROM ai_requests').get().n;
