@@ -166,3 +166,6 @@ assert.equal((await api.feedback.GET(request('/api/feedback?assessmentId='+scanI
 assert.equal((await api.feedback.PATCH()).status,410);
 const preparedView=api.prepared.preparedFeedback(studentView);assert.equal(preparedView.items[0].explanation,studentView.feedback[0].teacherGuidance||studentView.feedback[0].guidance);
 console.log('PASS: instant prepared feedback without approval or external requests, repeated access beyond 3 uses, 2580 combinations, preserved historical AI records and access control');
+
+for(const item of preparedView.items){assert.ok(item.alternatives.length>1);assert.equal(new Set(item.alternatives.map(a=>a.hint)).size,item.alternatives.length);assert.equal(item.alternatives[0].hint,item.hint);}
+console.log('PASS: prepared hints have distinct alternatives while registered explanations remain unchanged');

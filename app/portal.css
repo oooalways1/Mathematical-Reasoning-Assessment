@@ -677,3 +677,5 @@
 @media print{.prepared-feedback>button,.item-filters{display:none}.thinking-steps li,.prepared-item,.result-snapshot{break-inside:avoid}}
 
 .learning-journey .journey-tabs button{border:0;border-bottom:3px solid transparent}.learning-journey .journey-tabs button.active{border-bottom-color:#377cf5}
+
+.prepared-feedback>.section-heading{align-items:center;margin-bottom:18px}.prepared-feedback>.section-heading h3{margin:0}.prepared-item-body .other-hint{margin-top:16px}
