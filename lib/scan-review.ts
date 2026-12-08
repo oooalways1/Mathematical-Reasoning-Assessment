@@ -1,6 +1,6 @@
 import {choiceValue, matchingValue} from './evaluations';
 
-export type ScanReviewItem = {id:string;number:number;type:'choice'|'short'|'matching';choiceCount?:number;multiple?:boolean;leftOptions?:string[];rightOptions?:string[]};
+export type ScanReviewItem = {answerInstructions?:string;id:string;number:number;type:'choice'|'short'|'matching';choiceCount?:number;multiple?:boolean;leftOptions?:string[];rightOptions?:string[]};
 export type ReviewedAnswers = Record<string,{value:string;blank:boolean}>;
 
 export function canConfirmScanAnswer(item:ScanReviewItem,value:string){

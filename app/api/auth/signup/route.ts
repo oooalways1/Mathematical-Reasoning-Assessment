@@ -1,3 +1,4 @@
+import {roleCookies} from '../../_lib';
 import {firebasePasswordValue} from '../../_passwords';
 import { env } from "cloudflare:workers";
 import { createStudentSession, db, jsonError, privateJson, sameOrigin, sessionCookie } from "../../_lib";
@@ -53,7 +54,7 @@ export async function POST(request: Request) {
       schoolAssignment(id,school.id),
     ]);
     profileSaved = true;
-    return privateJson({ student: { id, name, grade, classroom, schoolId:school.id, schoolName:school.name, schoolRegion:school.region, createdAt: new Date().toISOString(), latestScore: null, assessmentCount: 0 } }, { status: 201, headers: { "Set-Cookie": sessionCookie(session, 2 * 60 * 60, "student_session") } });
+    return privateJson({ student: { id, name, grade, classroom, schoolId:school.id, schoolName:school.name, schoolRegion:school.region, createdAt: new Date().toISOString(), latestScore: null, assessmentCount: 0 } }, { status: 201, headers: roleCookies(session,7200,"student_session") });
   } catch {
     if (createdToken && !profileSaved) {
       try {

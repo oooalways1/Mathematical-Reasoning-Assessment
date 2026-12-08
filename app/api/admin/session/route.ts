@@ -1,3 +1,4 @@
+import {roleCookies} from '../../_lib';
 import { createTeacherSession, db, isTeacher, jsonError, privateJson, sameOrigin, sessionCookie } from "../../_lib";
 import {administrator,adminToken,audit,ensureTenancy} from '../../_tenancy';
 import {adminEmail,firebasePassword,firebaseIdentity} from '../../_firebase-auth';
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
    try{const uid=typeof body.idToken==='string'?await firebaseIdentity(body.idToken):await firebasePassword(adminEmail(String(body.username).trim()),String(body.password));
     const row=uid?await db().prepare("SELECT id,session_version FROM administrators WHERE firebase_uid=? AND active=1 AND NOT EXISTS(SELECT 1 FROM teacher_applications t WHERE t.admin_id=administrators.id AND t.status<>'approved')").bind(uid).first<{id:string;session_version:number}>():null;
     if(!row){if(uid){const application=await db().prepare('SELECT t.status,t.reason FROM teacher_applications t JOIN administrators a ON a.id=t.admin_id WHERE a.firebase_uid=?').bind(uid).first<{status:string;reason:string}>();if(application&&application.status!=='approved')return jsonError(application.status==='pending'?'가입 신청이 접수되어 최고관리자 승인을 기다리고 있습니다.':'가입 신청이 승인되지 않았습니다. 관리자에게 문의해 주세요.',403);}return jsonError('관리자 아이디와 비밀번호 또는 계정 활성 상태를 확인해 주세요.',401);}
-    const token=await adminToken(row.id,row.session_version);const response=privateJson({ok:true},{headers:{'Set-Cookie':sessionCookie(token,28800,'admin_session')}});
+    const token=await adminToken(row.id,row.session_version);const response=privateJson({ok:true},{headers:roleCookies(token,28800,'admin_session')});
     await audit({id:row.id,role:'school',schools:[]},'admin.login',row.id,null);return response;
    }catch{return jsonError('관리자 인증 서비스를 확인하지 못했습니다.',503);}
   }
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
   const token = await createTeacherSession(String(body.password));
   if (!token) return jsonError("비밀번호를 확인해 주세요.", 401);
   await audit({id:'legacy-owner',role:'super',schools:[]},'admin.legacy-login','legacy-owner',null);
-  return privateJson({ ok: true }, { headers: { "Set-Cookie": sessionCookie(token) } });
+  return privateJson({ ok: true }, { headers: roleCookies(token,28800,"teacher_session") });
 }
 
 export async function GET(request: Request) {

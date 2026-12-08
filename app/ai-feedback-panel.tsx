@@ -13,7 +13,7 @@ function statusMessage(status:string){
     case 'quota': return '오늘 무료로 받을 수 있는 피드백을 모두 사용했어요. 다음 날 다시 요청해 주세요.';
     case 'disabled': return '지금은 AI 피드백을 준비 중이에요. 아래 문항별 풀이를 먼저 살펴봐요.';
     case 'grading-review': return '선생님이 채점을 확인하고 있어요. 채점이 끝나면 다시 요청해 주세요.';
-    case 'not-needed': return '모든 문항을 맞혔어요! 아래 풀이를 살펴보고 배운 내용을 설명해 보세요.';
+    case 'not-needed': return 'AI 오답 피드백 대상 문항이 없어요! 아래 풀이를 살펴보고 배운 내용을 설명해 보세요.';
     case 'input-limit':
     case 'too-many-items': return '이번 진단은 선생님과 문항별 풀이를 살펴봐 주세요.';
     default: return '버튼을 누르면 이번 진단의 답안을 바탕으로 피드백을 요청해요.';

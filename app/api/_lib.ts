@@ -93,3 +93,5 @@ export function privateJson(body: unknown, init: ResponseInit = {}) {
 export function jsonError(message: string, status = 400) {
   return privateJson({ error: message }, { status });
 }
+
+export function roleCookies(token:string,maxAge:number,name:string){const headers=new Headers();headers.append('Set-Cookie',sessionCookie(token,maxAge,name));for(const other of ['teacher_session','admin_session','student_session'])if(other!==name)headers.append('Set-Cookie',sessionCookie('',0,other));return headers;}

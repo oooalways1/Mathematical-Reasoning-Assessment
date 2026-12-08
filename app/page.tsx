@@ -16,8 +16,8 @@ import SchoolSelect from './school-select';
 import SchoolManager, { StudentSchoolEditor } from './school-manager';
 
 type Student = { id: string; name: string; grade: number; classroom: string; schoolId?: string | null; schoolName?: string | null; schoolRegion?: string | null; createdAt: string; latestScore?: number | null; assessmentCount?: number };
-type Result = { keyVersion?:string|null; evaluationId?:string|null; evaluationTitle?:string|null; evaluationCode?:string|null; id: string; studentId: string; totalScore: number; maxScore: number; domains: Record<string, number>; completedAt: string };
-const initialStats = { students: 0, assessments: 0, average: 0, growth: 0 };
+type Result = { comparisonGroup?:string|null;grade?:number;domainMetrics?:Record<string,import("@/lib/result-metrics").DomainMetrics>; keyVersion?:string|null; evaluationId?:string|null; evaluationTitle?:string|null; evaluationCode?:string|null; id: string; studentId: string; totalScore: number; maxScore: number; domains: Record<string, number>; completedAt: string };
+const initialStats = { students: 0, assessments: 0, average: null as number|null, growth: 0 };
 
 function downloadCsv(rows: unknown[][], filename: string) {
   const csvCell = (value: unknown) => {
@@ -34,6 +34,7 @@ function downloadCsv(rows: unknown[][], filename: string) {
 export default function Home() {
   const [page, setPage] = useState<PortalPage>("home");
   const [initialGrade, setInitialGrade] = useState<Grade>(1);
+  const activeRole=useRef<'student'|'admin'|null>(null);
   const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [showAdmin, setShowAdmin] = useState(false);
@@ -54,7 +55,7 @@ export default function Home() {
   const [addError, setAddError] = useState("");
 
   function navigate(next: PortalPage) { setShowAdmin(false); setPage(next); setError(""); }
-  function authenticated(student: StudentProfile) { setStudentProfile(student); setInitialGrade(student.grade); }
+  function authenticated(student: StudentProfile) {activeRole.current='student'; setAdmin(false); setShowAdmin(false); setStudentProfile(student); setInitialGrade(student.grade); }
   async function studentLogout() {
     const response = await fetch('/api/student/session', { method: 'DELETE' });
     if (response.ok) { setStudentProfile(null); setInitialGrade(1); navigate('home'); }
@@ -64,7 +65,7 @@ export default function Home() {
     fetch('/api/student/session', { cache: 'no-store' }).then(async response => {
       if (!response.ok) throw new Error();
       const data = await response.json() as { student: StudentProfile | null };
-      if (active && data.student && isGrade(data.student.grade)) authenticated(data.student);
+      if (active && activeRole.current!=='admin' && data.student && isGrade(data.student.grade)) authenticated(data.student);
     }).catch(() => {}).finally(() => { if (active) setSessionLoading(false); });
     return () => { active = false; };
   }, []);
@@ -104,7 +105,7 @@ export default function Home() {
         setLoginError(payload.error || "비밀번호를 확인해 주세요.");
         return;
       }
-      setAdmin(true); setShowLogin(false); setPin(""); setError(""); setShowAdmin(true);
+      activeRole.current='admin'; setStudentProfile(null); setAdmin(true); setShowLogin(false); setPin(""); setError(""); setShowAdmin(true);
     } catch { setLoginError("로그인할 수 없습니다. 다시 시도해 주세요."); }
     finally { setLoggingIn(false); }
   }
@@ -151,7 +152,7 @@ export default function Home() {
       const response = await fetch("/api/admin/session", { cache: "no-store" });
       if (!response.ok) throw new Error();
       const payload = await response.json() as { authenticated: boolean };
-      if (payload.authenticated) { setAdmin(true); setShowLogin(false); setShowAdmin(true); }
+      if (payload.authenticated) {await fetch('/api/student/session',{method:'DELETE'}); activeRole.current='admin'; setStudentProfile(null); setAdmin(true); setShowLogin(false); setShowAdmin(true); }
     } catch { setLoginError("관리페이지 연결을 확인하지 못했습니다. 다시 열어 주세요."); }
   }
 
@@ -164,7 +165,7 @@ export default function Home() {
     <header className="site-header"><div className="container header-inner">
       <button onClick={() => navigate("home")} className="brand" aria-label="수리력 한걸음 홈"><span className="brand-icon"><BookOpenCheck size={25}/></span><span>수리력 한걸음</span></button>
       <nav className="portal-nav" aria-label="주 메뉴">{([["home", "홈"], ["results", "나의 학습"]] as const).map(([id, label]) => <button key={id} aria-current={!showAdmin && page === id ? "page" : undefined} onClick={() => navigate(id)}>{label}</button>)}</nav>
-      <div className="header-account">{studentProfile ? <><span className="signed-student">{studentProfile.schoolName ?? "학교 미지정"} · {studentProfile.name} · {studentProfile.grade}학년</span><button className="header-login" onClick={() => void studentLogout()}>로그아웃</button></> : <><button className="header-login" aria-current={!showAdmin && page === "login" ? "page" : undefined} onClick={() => navigate("login")}>로그인</button><button className="button button-primary" aria-current={!showAdmin && page === "signup" ? "page" : undefined} onClick={() => navigate("signup")}>회원가입</button></>}</div>
+      <div className="header-account">{showAdmin&&admin ? <><span className="signed-student">교사 · 관리자</span><button className="header-login" onClick={()=>void logout()}>관리 종료</button></> : studentProfile ? <><span className="signed-student">{studentProfile.schoolName ?? "학교 미지정"} · {studentProfile.name} · {studentProfile.grade}학년</span><button className="header-login" onClick={() => void studentLogout()}>로그아웃</button></> : <><button className="header-login" aria-current={!showAdmin && page === "login" ? "page" : undefined} onClick={() => navigate("login")}>로그인</button><button className="button button-primary" aria-current={!showAdmin && page === "signup" ? "page" : undefined} onClick={() => navigate("signup")}>회원가입</button></>}</div>
     </div></header>
 
     {!showAdmin && <StudentPortal page={page} initialGrade={initialGrade} onNavigate={navigate} onGradeChange={setInitialGrade} onAuthenticated={authenticated} onTeacherSignup={()=>{setShowLogin(false);setShowTeacherSignup(true);}} student={studentProfile} sessionLoading={sessionLoading}/>}
@@ -241,10 +242,14 @@ function AdminPanel({ students, results, stats, error, onAdd, onExport, onLogout
   const evaluationOptions=Array.from(new Map(results.filter(r=>r.evaluationId).map(r=>[r.evaluationId!,{id:r.evaluationId!,name:(r.evaluationTitle??'평가')+' · '+r.evaluationCode}])).values());
   const visibleResults=results.filter(result=>(!selectedId||result.studentId===selectedId)&&(!evaluationFilter||result.evaluationId===evaluationFilter));
     const hasLegacy = results.some((result) => hasLegacyDomains(result.domains));
-  const areaAverage = domains.map((domain) => {
-    const scores = results.map((result) => domainScore(result.domains, domain)).filter((value): value is number => value !== undefined);
-    return { domain, value: scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : undefined };
-  });
+  const cohortOptions=Array.from(new Map(results.filter(r=>r.comparisonGroup).map(r=>[r.comparisonGroup!,{id:r.comparisonGroup!,label:`${r.grade}학년 · ${r.evaluationTitle} · ${r.evaluationCode} · 기준 ${r.keyVersion?.slice(0,6)}`}])).values());
+  const [cohortChoice,setCohortChoice]=useState('');
+  const cohortId=cohortChoice||(cohortOptions.length===1?cohortOptions[0].id:'');
+  const cohort=results.filter(r=>r.comparisonGroup===cohortId);
+  const latest=Array.from(new Map([...cohort].sort((a,b)=>a.completedAt.localeCompare(b.completedAt)).map(r=>[r.studentId,r])).values());
+  const cohortAverage=latest.length?Math.round(latest.reduce((sum,r)=>sum+r.totalScore/r.maxScore*100,0)/latest.length):null;
+  const areaAverage=domains.map(domain=>{const eligible=latest.map(r=>r.domainMetrics?.[domain]).filter(d=>d?.reportable);const answered=eligible.reduce((sum,d)=>sum+(d?.answered??0),0),correct=eligible.reduce((sum,d)=>sum+(d?.correct??0),0);return {domain,value:answered?Math.round(correct/answered*100):undefined};});
+
 
   if (detail) return <div className="container admin-content"><div className="button-row"><button className="button button-outline student-back" onClick={() => setDetail(null)}>← 대시보드로 돌아가기</button><button className="button button-outline student-back" onClick={onLogout}><LogOut size={18}/> 관리 종료</button></div><LearningJourney key={`${detail.student.id}-${detail.resultId ?? ''}`} student={detail.student} teacher initialResultId={detail.resultId}/><p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 관리 종료를 눌러 주세요.</p></div>;
 
@@ -258,9 +263,9 @@ function AdminPanel({ students, results, stats, error, onAdd, onExport, onLogout
       <button key={id} aria-current={!detail && tab === id ? "page" : undefined} className={!detail && tab === id ? "active" : ""} onClick={() => { setTab(id); setDetail(null); }}>{label}</button>)}</nav>
 
     {!detail && tab === "overview" && <>
-      <div className="stat-grid"><StatCard icon={<Users size={24}/>} label="등록 학생" value={`${stats.students}명`} note="전체 학급"/><StatCard icon={<ClipboardList size={24}/>} label="누적 진단" value={`${stats.assessments}회`} note="저장된 진단 기록"/><StatCard icon={<Activity size={24}/>} label="평균 점수" value={`${stats.average}점`} note="누적 진단 기준"/></div>
+      <label className="result-picker">평균을 볼 평가<select value={cohortId} onChange={e=>setCohortChoice(e.target.value)}><option value="">평가를 선택하세요</option>{cohortOptions.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><p className="form-note">학년·평가·문항·정답 기준이 같은 결과 중 학생별 최신 기록 {latest.length}건을 반영합니다. 응답 문항이 3개 미만이거나 확인 중인 영역은 평균 그래프에서 제외합니다.</p><div className="stat-grid"><StatCard icon={<Users size={24}/>} label="등록 학생" value={`${stats.students}명`} note="전체 학급"/><StatCard icon={<ClipboardList size={24}/>} label="누적 진단" value={`${stats.assessments}회`} note="저장된 진단 기록"/><StatCard icon={<Activity size={24}/>} label="평균 점수" value={cohortAverage===null?'평가 선택':`${cohortAverage}점`} note="선택한 동일 평가 · 학생별 최신 기록"/></div>
       <div className="dashboard-grid">
-        <section className="panel dashboard-panel"><div className="panel-heading"><div><h2>영역별 학급 평균</h2><p>누적 진단 결과 기준</p></div><BarChart3 size={24}/></div><div className="domain-bars">{areaAverage.map(({ domain, value }, index) => <DomainBar key={domain} domain={domain} value={value} index={index}/>)}</div>{hasLegacy && <p className="form-note legacy-note">자료와 가능성은 새 영역으로 실시한 진단만 반영합니다. 이전 영역의 점수는 진단 기록에서 확인하세요.</p>}</section>
+        <section className="panel dashboard-panel"><div className="panel-heading"><div><h2>영역별 학급 평균</h2><p>선택한 동일 평가 · 학생별 최신 기록</p></div><BarChart3 size={24}/></div><div className="domain-bars">{areaAverage.map(({ domain, value }, index) => value===undefined?<p className="form-note" key={domain}>{domain} · {cohortId?'응답 문항 수가 부족하거나 채점 확인 중입니다.':'평가를 선택해 주세요.'}</p>:<DomainBar key={domain} domain={domain} value={value} index={index}/>)}</div>{hasLegacy && <p className="form-note legacy-note">자료와 가능성은 새 영역으로 실시한 진단만 반영합니다. 이전 영역의 점수는 진단 기록에서 확인하세요.</p>}</section>
         <section className="panel dashboard-panel"><div className="panel-heading"><div><h2>최근 진단 기록</h2><p>최근 결과부터 표시해요</p></div><button className="text-button" onClick={() => setTab("records")}>전체 보기 <ArrowRight size={17}/></button></div>
           {results.length ? <div className="recent-list">{results.slice(0, 5).map((result) => {
             const student = students.find((item) => item.id === result.studentId);

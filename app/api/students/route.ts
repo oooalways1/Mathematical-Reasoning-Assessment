@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     `).bind(...scopeAssessment.values,...scopeAssessment.values,...filter.values).all<Record<string, unknown>>(),
       database.prepare(`SELECT COUNT(*) AS assessments, COALESCE(ROUND(AVG(a.total_score)),0) AS average FROM assessments a WHERE ${scopeAssessment.sql}`).bind(...scopeAssessment.values).first<{ assessments: number; average: number }>(),
     ]);
-    return privateJson({ students: await withSchools(studentRows.results.map(row => ({...row,id:String(row.id)}))), role: "teacher", stats: { students: studentRows.results.length, assessments: statsRow?.assessments ?? 0, average: statsRow?.average ?? 0, growth: 0 } });
+    return privateJson({ students: await withSchools(studentRows.results.map(row => ({...row,id:String(row.id)}))), role: "teacher", stats: { students: studentRows.results.length, assessments: statsRow?.assessments ?? 0, average: null, growth: 0 } });
   } catch (error) {
     if(error instanceof Error&&error.message==='FORBIDDEN')return jsonError('담당 학교만 조회할 수 있습니다.',403);
     console.error("Could not read students", error);

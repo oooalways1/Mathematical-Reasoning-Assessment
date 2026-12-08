@@ -1,9 +1,9 @@
-export type Verdict='correct'|'incorrect'|'review';
+export type Verdict='correct'|'incorrect'|'review'|'unanswered';
 export type AnswerRule={type:'choice'|'short'|'matching';answers:string[];choiceCount:number;answerMode?:'exact'|'labels';orderMatters?:boolean;multiple?:boolean};
 export function mathematicalText(value:string){return value.normalize('NFKC').toLowerCase().replace(/[−–]/g,'-').replace(/[\s\u200b-\u200d\u2060\ufeff]+/g,'');}
 export function labelText(value:string,ordered=true){const v=mathematicalText(value);if(!/^[가나다라마바사아a-h1-8,，、;·]+$/.test(v))return null;const tokens=v.replace(/[,，、;·]/g,'').split('');if(!tokens.length||tokens.length>8||new Set(tokens).size!==tokens.length)return null;return (ordered?tokens:tokens.sort()).join(',');}
 export function compareAnswer(rule:AnswerRule,value:string):{status:Verdict;normalized:string|null;reason:string}{
- if(!value.trim())return {status:'incorrect',normalized:'',reason:'미응답'};
+ if(!mathematicalText(value))return {status:'unanswered',normalized:'',reason:'무응답'};
  if(!rule.answers.length)return {status:'review',normalized:null,reason:'정답 기준 없음'};
  const inferLabels=rule.answerMode==='labels'||rule.multiple||rule.answers.every(a=>/^[가나다라마바사아](?:[\s,，、;·]*[가나다라마바사아])*$/.test(a.trim()));
  if(inferLabels){const normalized=labelText(value,rule.orderMatters!==false);if(!normalized)return {status:'review',normalized:null,reason:'선택지를 확실하게 구분할 수 없음'};return {status:rule.answers.some(a=>labelText(a,rule.orderMatters!==false)===normalized)?'correct':'incorrect',normalized,reason:rule.orderMatters===false?'선택지 집합 비교':'선택지 순서 비교'};}

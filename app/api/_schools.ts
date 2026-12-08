@@ -9,7 +9,7 @@ export const schoolSchema = [
 ];
 let ready: Promise<unknown> | undefined;
 export async function ensureSchools() {
-  if (!ready) ready = db().batch(schoolSchema.map(sql => db().prepare(sql))).catch(error => { ready = undefined; throw error; });
+  if (!ready) ready = (async()=>{try{if(await db().prepare("SELECT value FROM app_settings WHERE key='runtime_initialized_v12'").first())return;}catch{}return db().batch(schoolSchema.map(sql => db().prepare(sql))).catch(error => { ready = undefined; throw error; });})();
   await ready;
 }
 export async function activeSchool(id: unknown) {

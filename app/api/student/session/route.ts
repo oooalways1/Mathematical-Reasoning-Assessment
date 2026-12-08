@@ -1,3 +1,4 @@
+import {roleCookies} from '../../_lib';
 import { createStudentSession, db, jsonError, privateJson, sameOrigin, sessionCookie, studentSessionId } from "../../_lib";
 import { withSchools } from '../../_schools';
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
     const student = await db().prepare("SELECT id, name, grade, classroom FROM students WHERE access_code=?").bind(code).first<{ id: string; name: string; grade: number; classroom: string }>();
     if (!student) return jsonError("참여코드가 맞지 않습니다. 선생님께 확인해 주세요.", 401);
     const token = await createStudentSession(student.id);
-    return privateJson({ student: (await withSchools([student]))[0] }, { headers: { "Set-Cookie": sessionCookie(token, 2 * 60 * 60, "student_session") } });
+    return privateJson({ student: (await withSchools([student]))[0] }, { headers: roleCookies(token,7200,"student_session") });
   } catch { return jsonError("접속하지 못했습니다. 잠시 후 다시 시도해 주세요.", 503); }
 }
 

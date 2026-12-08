@@ -93,7 +93,7 @@ export function practiceCoaching(item: ItemFeedback, attempts: PracticeAttempt[]
 
 export function summarizeLearning(result: DiagnosisResult, previous?: DiagnosisResult): CoachingMessage | undefined {
   if (!result.feedback?.length) return;
-  const wrong = result.feedback.filter(item => !item.correct), blanks = wrong.filter(item => item.blank).length;
+  const wrong = result.feedback.filter(item => !item.correct&&!item.blank&&item.verdict!=='review'), blanks = result.feedback.filter(item => item.blank).length;
   const completed = wrong.filter(item => result.progress?.some(progress => progress.questionId === item.id && progress.completedAt)).length;
   const practiced = wrong.filter(item => result.progress?.some(progress => progress.questionId === item.id && progress.attempts > 0)).length;
   const areas = Object.entries(result.domains).sort((a,b) => a[1]-b[1]);
@@ -101,13 +101,13 @@ export function summarizeLearning(result: DiagnosisResult, previous?: DiagnosisR
   const skill = skillForFeedback(target);
   if (!skill) return;
   const comparable = previous && !previous.legacy && previous.grade === result.grade && previous.keyVersion === result.keyVersion && previous.maxScore === result.maxScore;
-  const evidence = [`진단 ${result.feedback.length}문항 중 정답 ${result.feedback.length-wrong.length}개`, `미입력 ${blanks}개`, `추천 복습 ${wrong.length}개 중 ${completed}개 완료`];
+  const evidence = [`진단 ${result.feedback.length}문항 중 정답 ${result.feedback.filter(item=>item.correct).length}개`, `무응답 ${blanks}개`, `추천 복습 ${wrong.length}개 중 ${completed}개 완료`];
   let caseId: string, title: string, message: string, nextStep: string, level: CoachingMessage['level'];
   if (blanks === result.feedback.length) {
     caseId='s-all-blank'; title='첫 문항부터 함께 시작해요'; message='이번 제출에는 모든 답이 비어 있어요. 원본 답안과 입력 여부를 확인한 뒤 한 문항씩 시작해 보세요.'; nextStep=skill.easier; level='start';
   } else if (wrong.length && completed === wrong.length) {
-    caseId='s-review-complete'; title='추천 복습을 모두 마쳤어요'; message='틀리거나 비워 둔 문항과 연결된 연습을 모두 한 번 이상 맞혔어요. 원래 검사지도 다시 풀어 설명해 보세요.'; nextStep=skill.challenge; level='extend';
-  } else if (!wrong.length) {
+    caseId='s-review-complete'; title='추천 복습을 모두 마쳤어요'; message='답을 적었지만 틀린 문항과 연결된 연습을 모두 한 번 이상 맞혔어요. 원래 검사지도 다시 풀어 설명해 보세요.'; nextStep=skill.challenge; level='extend';
+  } else if (!wrong.length && !blanks) {
     caseId='s-all-correct'; title='이번 진단을 모두 해결했어요'; message='이번 진단의 답이 모두 정답표와 맞아요. 풀이를 다른 방법으로 설명하며 배움을 넓혀 보세요.'; nextStep=skill.challenge; level='extend';
   } else if (blanks >= 5) {
     caseId='s-many-blanks'; title='빈 답안부터 천천히 살펴봐요'; message=`답이 비어 있는 문항이 ${blanks}개예요. 입력 누락인지 먼저 확인하고, 시작할 수 있는 문항 한 개부터 풀어 보세요.`; nextStep=skill.easier; level='start';

@@ -26,7 +26,7 @@ for(const space of separators){
 for(const [expected,input] of [['-3','3'],['1.5','15'],['6,10','610'],['3+4','34'],['12','21']]){
  assert.equal(api.compareAnswer({type:'short',answers:[expected],choiceCount:4},input).status,'incorrect');checks++;
 }
-assert.equal(api.compareAnswer({type:'short',answers:['12'],choiceCount:4},' \n\t ').status,'incorrect');checks++;
+assert.equal(api.compareAnswer({type:'short',answers:['12'],choiceCount:4},' \n\t ').status,'unanswered');checks++;
 const scannedItems=[1,2,3,4].map(number=>({id:'q'+number,number,type:'short'}));
 const scanned=api.parseNumberedAnswers('1: 6,10\n1: 6, 10\n2: 가 나\n2: 가나\n3: 1 / 2\n3: 1/2\n4: -3\n4: 3',1,scannedItems);
 assert.equal(scanned.answers.q1,'6, 10');assert.equal(scanned.answers.q2,'가나');assert.equal(scanned.answers.q3,'1/2');assert.equal(scanned.answers.q4,undefined);assert.deepEqual(scanned.conflicts,['q4']);checks+=5;

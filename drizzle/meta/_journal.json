@@ -85,6 +85,13 @@
       "when": 1795651200000,
       "tag": "0011_teacher_original_archives",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796688000000,
+      "tag": "0012_diagnostic_evidence_regrades",
+      "breakpoints": true
     }
   ]
 }

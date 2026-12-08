@@ -24,6 +24,8 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
   const [files, setFiles] = useState<File[]>([]), [confirmed, setConfirmed] = useState(false);
   const [reviewed,setReviewed]=useState<ReviewedAnswers>({});
   const [result, setResult] = useState<DiagnosisResult | null>(null);
+  const scanAudit=useRef<{initialAnswers:Record<string,string>;edits:{id:string;before:string;after:string;at:string}[]}>({initialAnswers:{},edits:[]});
+  const [archiveNotice,setArchiveNotice]=useState('');
   const abortRef = useRef<AbortController | null>(null), postingRef = useRef(false);
   const items = student ? chosen?.items ?? [] : questionBlueprints[grade];
   const count=items.length;
@@ -45,6 +47,7 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
     setMethod(next);setAnswers({});setScan(null);setReviewed({});setConfirmed(false);setFiles([]);setError('');
   }
   function changeAnswer(id:string,value:string){
+    scanAudit.current.edits.push({id,before:answers[id]??'',after:value,at:new Date().toISOString()});
     setAnswers(previous=>({...previous,[id]:value}));setReviewed(previous=>{const next={...previous};delete next[id];return next;});setConfirmed(false);
   }
   function reviewAnswer(id:string,blank:boolean){
@@ -65,7 +68,7 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
     const controller = new AbortController(); abortRef.current = controller;
     try {
       const data = await readAnswerFiles(files, grade, setProgress, controller.signal, items);
-      if (!controller.signal.aborted) { setScan(data); setAnswers(data.answers); }
+      if (!controller.signal.aborted) { scanAudit.current={initialAnswers:{...data.answers},edits:[]};setScan(data); setAnswers(data.answers); }
     } catch (error) { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : '답안을 읽지 못했어요. 수동 입력을 이용해 주세요.'); }
     finally { if (abortRef.current === controller) { setBusy(false); setProgress(''); abortRef.current = null; } }
   }
@@ -76,14 +79,14 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
     if (method === 'scan' && (!scan || !reviewSummary.ready || !confirmed)) { setError('모든 문항을 원본과 비교하고, 빈칸도 확인한 뒤 최종 확인해 주세요.'); return; }
     postingRef.current = true; setSubmitting(true); setError('');
     try {
-      const response = await fetch('/api/diagnosis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers: Object.fromEntries(items.map(item => [item.id, answers[item.id] ?? ''])), method, formId: chosen?.id, keyVersion: status.keyVersion }) });
+      const response = await fetch('/api/diagnosis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evidence:method==='scan'?{...scanAudit.current,text:scan?.text,reviewed,files:files.map(f=>({name:f.name,size:f.size,type:f.type}))}:undefined,answers: Object.fromEntries(items.map(item => [item.id, answers[item.id] ?? ''])), method, formId: chosen?.id, keyVersion: status.keyVersion }) });
       const data = await response.json() as { result: DiagnosisResult; error?: string }; if (!response.ok) throw new Error(data.error || '결과를 저장하지 못했어요.');
-      setResult(data.result);void fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({assessmentId:data.result.id})}).catch(()=>{});
+      if(method==='scan'){const eligible=files.filter(f=>f.size<=2*1024*1024);const excluded=files.length-eligible.length;if(eligible.length){try{const form=new FormData();for(const file of eligible)form.append('files',file);const archive=await fetch('/api/assessment-files?assessmentId='+encodeURIComponent(data.result.id),{method:'POST',body:form});const saved=await archive.json() as {error?:string};if(!archive.ok)throw new Error(saved.error);setArchiveNotice(`원본 ${eligible.length}개를 보관했습니다.${excluded?' 2MB를 넘는 '+excluded+'개 파일은 보관되지 않았습니다. 원본을 별도로 보관하세요.':''}`);}catch(e){setArchiveNotice('채점은 저장됐지만 원본 보관에 실패했습니다. 원본을 별도로 보관하세요. '+(e instanceof Error?e.message:''));}}else setArchiveNotice('채점과 수정 이력은 저장됐습니다. 원본은 파일당 2MB 한도를 넘어 보관되지 않았습니다. 별도로 보관하세요.');}setResult(data.result);
     } catch (error) { setError(error instanceof Error ? error.message : '결과를 저장하지 못했어요.'); }
     finally { postingRef.current = false; setSubmitting(false); }
   }
   if (sessionLoading) return <section className="container diagnosis-content"><p role="status">가입한 학년을 확인하고 있어요.</p></section>;
-  if (result && student) return <section className="container diagnosis-content"><p className="success-message" role="status">채점과 저장이 완료됐어요. 오답 분석부터 다음 배움을 시작해요.</p><LearningJourney student={student} initialResultId={result.id} onDiagnose={() => { setResult(null); setAnswers({}); setMethod(null); setScan(null); setReviewed({}); setConfirmed(false); setFiles([]); setRefresh(value=>value+1); }}/></section>;
+  if (result && student) return <section className="container diagnosis-content"><p className="success-message" role="status">채점과 저장이 완료됐어요. {archiveNotice} 오답과 무응답을 구분해서 확인해 보세요.</p><LearningJourney student={student} initialResultId={result.id} onDiagnose={() => { setResult(null); setAnswers({}); setMethod(null); setScan(null); setReviewed({}); setConfirmed(false); setFiles([]); setRefresh(value=>value+1); }}/></section>;
   return <section className="container diagnosis-content">
     <div className="page-intro"><p className="eyebrow">진단하기</p><h1>{student ? `${student.name}님의 ${grade}학년 진단` : '우리 학년의 진단을 시작해요.'}</h1><p>{student ? '가입한 학년의 평가를 선택하고, 검사지의 평가 이름과 이름표가 같은지 확인해 주세요.' : '회원가입 또는 로그인하면 가입한 학년으로 진단할 수 있어요.'}</p></div>
     {!student && <><div className="button-row"><button className="button button-primary" onClick={() => onNavigate('login')}>로그인</button><button className="button button-outline" onClick={() => onNavigate('signup')}>회원가입</button></div><fieldset className="grade-grid"><legend>학년별 답안 미리보기</legend>{GRADES.map(value => <label key={value} className={`grade-card ${grade === value ? 'selected' : ''}`}><input type="radio" name="preview-grade" checked={grade === value} onChange={() => { setPreviewGrade(value); setAnswers({}); setScan(null); }}/><strong>{value}학년</strong></label>)}</fieldset></>}
@@ -99,16 +102,16 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
       <p>문항 번호와 답이 한 줄씩 적힌 답안지를 사용하세요. 예: <b>1: ②</b>, <b>2: 15</b>. 인식한 답을 임시로 채운 뒤, 학생이나 선생님이 원본을 보며 고쳐요.</p>
       <p>손글씨는 틀리게 읽거나 다른 문항에 입력될 수 있어요. 다음 단계에서 모든 문항을 원본과 비교해요.</p>
       <label className="file-picker"><FileUp size={27}/><span>PDF · JPG · PNG 선택</span><input aria-label="답안지 파일 선택" type="file" multiple accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" disabled={busy||submitting} onChange={event=>{setFiles(Array.from(event.target.files??[]));setScan(null);setAnswers({});setReviewed({});setConfirmed(false);setError('');}}/></label>
-      <small>총 20MB 이하 · 최대 8개 파일 / 8쪽 · 무료 OCR · API 키 없이 기기 안에서 인식해요. 원본 파일은 서버에 보관하지 않아요.</small>
+      <small>총 20MB 이하 · 최대 8개 파일 / 8쪽 · 무료 OCR · API 키 없이 기기 안에서 인식해요. 제출 후 원본은 파일당 2MB·제출별 8MB 한도 내 보관해요. 초과 파일은 별도 보관하세요.</small>
       <p>{files.map(file=>file.name).join(', ')}</p><div className="button-row"><button className="button button-primary" disabled={!files.length||busy||submitting} onClick={()=>void recognize()}>{busy?'답안 인식 중…':scan?'파일 다시 인식하기':'파일 읽고 답안칸 채우기'}</button>{busy&&<button className="button button-outline" onClick={()=>abortRef.current?.abort()}>인식 취소</button>}</div>
       {progress&&<p role="status">{progress}</p>}{scan&&<p className="form-note" role="status">{scan.pages}쪽을 읽고 {Object.keys(scan.answers).length}/{count}문항에 임시 답을 채웠어요. 아래에서 모든 문항을 원본과 비교해 주세요.</p>}
     </div>}
     {method==='scan'&&scan&&<ScanAnswerReview key={formId} scan={scan} items={items} answers={answers} reviewed={reviewed} disabled={busy||submitting} onChange={changeAnswer} onReview={reviewAnswer}/>}
     {method&&(method==='manual'||scan)&&<div className="panel numbered-answer-panel">
       <div className="section-heading"><h2>{method==='scan'?'3단계 · 최종 확인 후 채점해요.':'문항 번호에 맞게 답을 입력해요.'}</h2><span>{answered} / {count} 입력</span></div>
-      {method==='manual'&&<><p className="muted">선다형은 보기 번호를 고르고, 단답형은 답을 적고, 연결형은 항목끼리 연결해요. 여러 답은 쉼표로 구분해 주세요. 공백·띄어쓰기는 채점에 영향을 주지 않아요. 비워 둔 문항은 오답으로 채점돼요.</p><div className="numbered-answers">{items.map(item => <div className={`numbered-answer-item ${item.type==='matching'?'is-matching':''}`} key={item.id}><span><b>{item.number}번</b><small>{itemTypeLabel(item.type)}</small></span>{item.type==='matching'?<MatchingAnswer number={item.number} leftOptions={item.leftOptions} rightOptions={item.rightOptions} value={answers[item.id]??''} disabled={busy||submitting} onChange={value=>{setAnswers(previous=>({...previous,[item.id]:value}));setConfirmed(false);}}/>:item.type === 'choice' && !('multiple' in item&&item.multiple) ? <select aria-label={`${item.number}번 답`} value={answers[item.id] ?? ''} disabled={busy || submitting} onChange={event => { setAnswers(previous => ({ ...previous, [item.id]: event.target.value })); setConfirmed(false); }}><option value="">미입력</option>{Array.from({length:'choiceCount' in item ? item.choiceCount : 4},(_,i)=>i+1).map(value => <option key={value} value={value}>{value}번</option>)}</select> : <input aria-label={`${item.number}번 답`} maxLength={100} value={answers[item.id] ?? ''} disabled={busy || submitting} placeholder="답 입력" onChange={event => { setAnswers(previous => ({ ...previous, [item.id]: event.target.value })); setConfirmed(false); }}/>}</div>)}</div></>}
+      {method==='manual'&&<><p className="muted">선다형은 보기 번호를 고르고, 단답형은 답을 적고, 연결형은 항목끼리 연결해요. 여러 답은 쉼표로 구분해 주세요. 공백·띄어쓰기는 채점에 영향을 주지 않아요. 비워 둔 문항은 무응답으로 기록하며 총점에는 0점으로 반영해요.</p><div className="numbered-answers">{items.map(item => <div className={`numbered-answer-item ${item.type==='matching'?'is-matching':''}`} key={item.id}><span><b>{item.number}번</b><small>{itemTypeLabel(item.type)}</small>{'answerInstructions' in item&&item.answerInstructions&&<small>{String(item.answerInstructions)}</small>}</span>{item.type==='matching'?<MatchingAnswer number={item.number} leftOptions={item.leftOptions} rightOptions={item.rightOptions} value={answers[item.id]??''} disabled={busy||submitting} onChange={value=>{setAnswers(previous=>({...previous,[item.id]:value}));setConfirmed(false);}}/>:item.type === 'choice' && !('multiple' in item&&item.multiple) ? <select aria-label={`${item.number}번 답`} value={answers[item.id] ?? ''} disabled={busy || submitting} onChange={event => { setAnswers(previous => ({ ...previous, [item.id]: event.target.value })); setConfirmed(false); }}><option value="">미입력</option>{Array.from({length:'choiceCount' in item ? item.choiceCount : 4},(_,i)=>i+1).map(value => <option key={value} value={value}>{value}번</option>)}</select> : <input aria-label={`${item.number}번 답`} maxLength={100} value={answers[item.id] ?? ''} disabled={busy || submitting} placeholder="답 입력" onChange={event => { setAnswers(previous => ({ ...previous, [item.id]: event.target.value })); setConfirmed(false); }}/>}</div>)}</div></>}
       {method==='scan'&&<><label className="check-note"><input type="checkbox" checked={confirmed} disabled={!scan||busy||submitting||!reviewSummary.ready} onChange={event=>setConfirmed(event.target.checked)}/>학생 또는 선생님이 {count}문항을 원본과 비교하고 수정했어요. 확인한 답으로 채점할게요.</label>{!reviewSummary.ready&&<p className="form-note" role="status">아직 {reviewSummary.remaining}문항을 확인하지 않았어요. 위에서 답을 확인하거나, 원본도 빈칸인지 표시해 주세요.</p>}</>}
-      {answered<count&&<p className="form-note">미입력 {count-answered}문항은 오답으로 처리합니다.</p>}
+      {answered<count&&<p className="form-note">미입력 {count-answered}문항은 무응답으로 구분해 기록합니다(총점에는 0점 반영).</p>}
       <button className="button button-primary button-block" disabled={busy||submitting||(student?!status?.ready:false)||(method==='scan'&&(!scan||!reviewSummary.ready||!confirmed))} onClick={()=>void submit()}>{submitting?'채점하고 저장하는 중…':student?'제출하고 자동 채점하기':'로그인하고 제출하기'} <ArrowRight size={18}/></button>
     </div>}
     {error && <p className="alert" role="alert">{error}</p>}

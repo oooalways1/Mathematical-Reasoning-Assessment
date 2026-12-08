@@ -1,3 +1,4 @@
+import {roleCookies} from '../../_lib';
 import {firebasePasswordValue} from '../../_passwords';
 import { env } from "cloudflare:workers";
 import { createStudentSession, db, jsonError, privateJson, sameOrigin, sessionCookie } from "../../_lib";
@@ -36,6 +37,6 @@ export async function POST(request: Request) {
     }}
     const session = await createStudentSession(String(student.id));
     const [profile] = await withSchools([{...student,id:String(student.id)}]);
-    return privateJson({ student: { ...profile, latestScore: null, assessmentCount: 0 } }, { headers: { "Set-Cookie": sessionCookie(session, 2 * 60 * 60, "student_session") } });
+    return privateJson({ student: { ...profile, latestScore: null, assessmentCount: 0 } }, { headers: roleCookies(session,7200,"student_session") });
   } catch (error) { console.error("Could not sign in student", error); return jsonError("로그인에 실패했습니다. 잠시 후 다시 시도해 주세요.", 503); }
 }

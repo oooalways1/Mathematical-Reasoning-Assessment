@@ -20,7 +20,7 @@ export const tenancySchema=[
 ];
 let ready:Promise<void>|undefined;
 export async function ensureTenancy(){
- if(!ready)ready=(async()=>{await db().batch([...tenancySchema,...teacherSchema].map(q=>db().prepare(q)));})();
+ if(!ready)ready=(async()=>{try{if(await db().prepare("SELECT value FROM app_settings WHERE key='runtime_initialized_v12'").first())return;}catch{/* Fresh database: initialize below. */}await db().batch([...tenancySchema,...teacherSchema].map(q=>db().prepare(q)));})();
  try{await ready;}catch(e){ready=undefined;throw e;}
 }
 export async function administrator(request:Request):Promise<Admin|null>{

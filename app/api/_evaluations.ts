@@ -1,3 +1,4 @@
+import {diagnosticSchema} from './_diagnostic-schema';
 import { db } from './_lib';
 import { GRADES } from '@/lib/diagnosis-blueprint';
 import { templateEvaluation, type EvaluationRecord, type EvaluationDefinition } from '@/lib/evaluations';
@@ -12,9 +13,14 @@ export const evaluationSchema=[
 ];
 let ready:Promise<unknown>|undefined;
 export async function ensureEvaluations(){
-  if(!ready)ready=(async()=>{
+  if(!ready)ready=(async()=>{try{if(await db().prepare("SELECT value FROM app_settings WHERE key='runtime_initialized_v12'").first())return;}catch{/* Fresh database: initialize below. */}
     await db().batch(evaluationSchema.map(sql=>db().prepare(sql)));
     await ensureSchools();await ensureTenancy();
+    for(const [table,column,ddl] of [['assessments','graded_key_version','TEXT REFERENCES evaluation_revisions(version)'],['grading_reviews','response_state',"TEXT NOT NULL DEFAULT 'answered'"]]){
+      const cols=await db().prepare('PRAGMA table_info('+table+')').all<{name:string}>();
+      if(!cols.results.some(c=>c.name===column)){try{await db().prepare('ALTER TABLE '+table+' ADD COLUMN '+column+' '+ddl).run();}catch(error){const retry=await db().prepare('PRAGMA table_info('+table+')').all<{name:string}>();if(!retry.results.some(c=>c.name===column))throw error;}}
+    }
+    await db().batch(diagnosticSchema.map(sql=>db().prepare(sql)));
     const columns=await db().prepare('PRAGMA table_info(evaluation_forms)').all<{name:string}>();
     if(!columns.results.some(c=>c.name==='school_id')){try{await db().prepare('ALTER TABLE evaluation_forms ADD COLUMN school_id TEXT REFERENCES schools(id)').run();}catch(e){const recheck=await db().prepare('PRAGMA table_info(evaluation_forms)').all<{name:string}>();if(!recheck.results.some(c=>c.name==='school_id'))throw e;}}
     await db().batch([db().prepare('DROP INDEX IF EXISTS evaluation_grade_code_idx'),db().prepare("CREATE UNIQUE INDEX IF NOT EXISTS evaluation_school_grade_code_idx ON evaluation_forms(COALESCE(school_id,''),grade,code)"),db().prepare("INSERT OR IGNORE INTO assessment_schools(assessment_id,school_id) SELECT a.id,ss.school_id FROM assessments a LEFT JOIN student_schools ss ON ss.student_id=a.student_id WHERE NOT EXISTS(SELECT 1 FROM app_settings WHERE key='assessment_school_snapshot_done')"),db().prepare("INSERT OR IGNORE INTO app_settings(key,value) VALUES('assessment_school_snapshot_done','1')")]);
