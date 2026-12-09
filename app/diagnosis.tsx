@@ -6,6 +6,7 @@ import type { DiagnosisResult, StudentProfile } from '@/lib/diagnosis-model';
 import { readAnswerFiles, type ScanResult } from '@/lib/scan-answers';
 import type { PortalPage } from './student-portal';
 import LearningJourney from './learning-journey';
+import NotebookHeading from './notebook-heading';
 import { evaluationLabel,itemTypeLabel, type PublicEvaluation } from '@/lib/evaluations';
 import MatchingAnswer from './matching-answer';
 import ScanAnswerReview from './scan-answer-review';
@@ -88,7 +89,7 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
   if (sessionLoading) return <section className="container diagnosis-content"><p role="status">가입한 학년을 확인하고 있어요.</p></section>;
   if (result && student) return <section className="container diagnosis-content"><p className="success-message" role="status">채점과 저장이 완료됐어요. {archiveNotice} 오답과 무응답을 구분해서 확인해 보세요.</p><LearningJourney student={student} initialResultId={result.id} onDiagnose={() => { setResult(null); setAnswers({}); setMethod(null); setScan(null); setReviewed({}); setConfirmed(false); setFiles([]); setRefresh(value=>value+1); }}/></section>;
   return <section className="container diagnosis-content">
-    <div className="page-intro"><p className="eyebrow">진단하기</p><h1>{student ? `${student.name}님의 ${grade}학년 진단` : '우리 학년의 진단을 시작해요.'}</h1><p>{student ? '가입한 학년의 평가를 선택하고, 검사지의 평가 이름과 이름표가 같은지 확인해 주세요.' : '회원가입 또는 로그인하면 가입한 학년으로 진단할 수 있어요.'}</p></div>
+    <NotebookHeading eyebrow="수학 탐험 · 진단하기" title={student ? `${student.name}님의 ${grade}학년 진단` : '우리 학년의 진단을 시작해요.'} description={student ? '가입한 학년의 평가를 선택하고, 검사지의 평가 이름과 이름표가 같은지 확인해 주세요.' : '회원가입 또는 로그인하면 가입한 학년으로 진단할 수 있어요.'}/>
     {!student && <><div className="button-row"><button className="button button-primary" onClick={() => onNavigate('login')}>로그인</button><button className="button button-outline" onClick={() => onNavigate('signup')}>회원가입</button></div><fieldset className="grade-grid"><legend>학년별 답안 미리보기</legend>{GRADES.map(value => <label key={value} className={`grade-card ${grade === value ? 'selected' : ''}`}><input type="radio" name="preview-grade" checked={grade === value} onChange={() => { setPreviewGrade(value); setAnswers({}); setScan(null); }}/><strong>{value}학년</strong></label>)}</fieldset></>}
     {student && <p className="muted">{student.schoolName ?? "학교 미지정 · 선생님께 학교 배정을 요청해 주세요."} {student.schoolRegion}</p>}
     {student && <div className="panel evaluation-picker"><label>평가 고르기<select value={formId} disabled={busy||submitting||loadingForms} onChange={event=>chooseForm(event.target.value)}><option value="">{loadingForms?'평가 목록을 불러오는 중…':'선생님이 알려준 평가 이름을 골라 주세요'}</option>{forms.map(form=><option key={form.id} value={form.id}>{evaluationLabel(form)} · {form.items.length}문항</option>)}</select></label><button className="button button-outline" disabled={busy||submitting} onClick={()=>{if(!answered||window.confirm('입력한 답안이 지워집니다. 목록을 다시 불러올까요?'))setRefresh(n=>n+1);}}>평가 목록 새로고침</button>{!loadingForms&&!forms.length&&<p className="form-note">아직 공개된 평가가 없어요. 선생님이 평가와 정답표를 공개하면 참여할 수 있습니다.</p>}</div>}

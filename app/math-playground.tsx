@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {Ruler, Triangle, Sparkles, RotateCcw} from 'lucide-react';
 import './math-playground.css';
+import NotebookHeading from './notebook-heading';
 
 const targets=[30,60,90,120,150,45,135];
 const pairs=[3,7,4,1,8,6,2,9,5];
@@ -12,7 +13,7 @@ export default function MathPlayground(){
  const end=point(angle,140),target=targets[mission%targets.length],number=pairs[round%pairs.length];
  function changeTab(next:typeof tab){setTab(next);setMessage('');}
  return <section className="container math-playground" aria-labelledby="playground-title">
-  <div className="playground-heading"><span className="playground-pill"><Sparkles size={17}/> 잠깐, 수학이랑 놀자!</span><h1 id="playground-title">수학 놀이터</h1><p>밀어 보고, 돌려 보고, 하나씩 맞혀 봐요.</p></div>
+  <NotebookHeading eyebrow="잠깐, 수학이랑 놀자!" title="수학 놀이터" id="playground-title" description="밀어 보고, 돌려 보고, 하나씩 맞혀 봐요."/>
   <div className="playground-tabs" aria-label="놀이 선택">{([['ruler','눈금 자',Ruler],['angle','빙글 각도기',Triangle],['ten','10 만들기',Sparkles]] as const).map(([key,label,Icon])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>changeTab(key)}><Icon size={21}/>{label}</button>)}</div>
   <article className="playground-card">
    {tab==='ruler'&&<><h2>연필은 몇 칸 길이일까요?</h2><p>손잡이를 움직이면 연필이 길어져요. 0부터 끝까지 눈금을 읽어 봐요.</p><div className="playground-drawing"><svg viewBox="0 0 600 190" role="img" aria-label={`연필 길이 ${length}칸`}><rect x="40" y="92" width="520" height="70" rx="8" fill="#fff3c2" stroke="#c99f32"/>{Array.from({length:51},(_,i)=><line key={i} x1={50+i*10} x2={50+i*10} y1="93" y2={i%5===0?117:105} stroke="#755d2a"/>)}{Array.from({length:11},(_,i)=><text key={i} x={50+i*50} y="143" textAnchor="middle" fill="#4b3d20" fontSize="18">{i}</text>)}<rect x="50" y="43" width={length*50-12} height="28" rx="4" fill="#6998f3"/><path d={`M${50+length*50-12} 43 L${50+length*50} 57 L${50+length*50-12} 71 Z`} fill="#d5b38a"/><line x1={50+length*50} x2={50+length*50} y1="73" y2="91" stroke="#3c68c0" strokeDasharray="3 3"/></svg></div><label className="playground-slider">연필 길이 <strong>{length}칸</strong><input aria-label="연필 길이" type="range" min="1" max="10" value={length} onChange={e=>setLength(Number(e.target.value))}/></label><div className="playground-tip">한 번 더! 연필을 7칸으로 늘렸다가, 3칸 줄여 보세요. 몇 칸이 남을까요?</div></>}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowRight, Calculator, ChartNoAxesCombined, Check, ChevronLeft, CircleHelp, ClipboardList, Eye, EyeOff, GraduationCap, LockKeyhole, UserRound, Shapes, TrendingUp } from "lucide-react";
 import { domains, domainDescriptions } from "@/lib/assessment";
 import { GRADES, type Grade } from "@/lib/diagnosis-blueprint";
@@ -10,6 +10,7 @@ import SchoolSelect from './school-select';
 import Diagnosis from './diagnosis';
 import MyResults from './my-results';
 import MathPlayground from './math-playground';
+import {NotebookMascot} from './notebook-heading';
 
 export type PortalPage = "home" | "signup" | "login" | "diagnosis" | "results" | "playground";
 type Navigation = { onTeacherSignup?: () => void; onNavigate: (page: PortalPage) => void; onGradeChange?: (grade: Grade) => void; onAuthenticated?: (student: StudentProfile) => void };
@@ -28,26 +29,23 @@ export default function StudentPortal({ page, initialGrade, onNavigate, onGradeC
 
 function Landing({ onNavigate, student, sessionLoading }: Navigation & { student: StudentProfile | null; sessionLoading: boolean }) {
   return <div className="container home-simple">
-    <section className="home-start" aria-labelledby="home-title">
+    <section className="home-start notebook-cover" aria-labelledby="home-title">
+      <div className="notebook-rings" aria-hidden="true">{Array.from({length:8},(_,i)=><span key={i}/>)}</div>
       <div className="home-welcome">
         <p className="hero-pill"><GraduationCap size={17}/> 초등 1·2·3학년 수리력 진단</p>
         <h1 id="home-title">{student ? <>{student.name}님,<br/>오늘도 <em>한 걸음!</em></> : <>나의 수학 실력,<br/><em>어디까지 자랐을까?</em></>}</h1>
-        <p className="home-description">답안을 입력하면 결과를 바로 확인하고,<br/>나에게 필요한 연습을 이어 갈 수 있어요.</p>
+        <p className="home-description">나에게 필요한 배움을 찾아요.</p>
+        <div className="home-actions" aria-label="바로 시작하기">
+          <button className="home-action home-action-primary" disabled={sessionLoading} onClick={()=>onNavigate(student ? 'diagnosis' : 'login')}>
+            <span className="home-action-icon"><ClipboardList size={27}/></span><span className="home-action-copy"><strong>{sessionLoading ? '계정 확인 중…' : '진단 시작하기'}</strong><span>{student ? '우리 학년 답안을 입력해요.' : '로그인하고 답안을 입력해요.'}</span></span><ArrowRight size={23}/>
+          </button>
+          <button className="home-action" disabled={sessionLoading} onClick={()=>onNavigate('results')}>
+            <span className="home-action-icon"><ChartNoAxesCombined size={27}/></span><span className="home-action-copy"><strong>결과 확인 · 복습하기</strong><span>나의 배움 기록을 살펴봐요.</span></span><ArrowRight size={23}/>
+          </button>
+        </div>
         {student ? <p className="home-profile">{student.schoolName ?? '학교 미지정'} · {student.grade}학년 {student.classroom}</p> : <p className="home-signup">처음 왔나요? <button className="text-button" onClick={()=>onNavigate('signup')}>회원가입하기 <ArrowRight size={16}/></button></p>}
-        <div className="hero-facts"><span><ClipboardList size={16}/> 학년별 평가</span><span><Check size={16}/> 직접 입력 또는 파일 업로드</span></div>
       </div>
-      <div className="home-actions" aria-label="바로 시작하기">
-        <button className="home-action home-action-primary" disabled={sessionLoading} onClick={()=>onNavigate(student ? 'diagnosis' : 'login')}>
-          <span className="home-action-icon"><ClipboardList size={28}/></span>
-          <span className="home-action-copy"><small>검사지를 준비했나요?</small><strong>{sessionLoading ? '계정 확인 중…' : '진단 시작하기'}</strong><span>{student ? '우리 학년 답안을 입력해요.' : '로그인하고 답안을 입력해요.'}</span></span>
-          <ArrowRight size={25}/>
-        </button>
-        <button className="home-action" disabled={sessionLoading} onClick={()=>onNavigate('results')}>
-          <span className="home-action-icon"><ChartNoAxesCombined size={27}/></span>
-          <span className="home-action-copy"><small>진단을 마쳤나요?</small><strong>결과 확인 · 복습하기</strong><span>틀린 문제를 살펴보고 연습해요.</span></span>
-          <ArrowRight size={24}/>
-        </button>
-      </div>
+      <div className="home-illustration" aria-hidden="true"><span className="mascot-speech">같이 해 볼까?</span><img src="/illustrations/math-friends.webp" width={1000} height={667} fetchPriority="high" alt=""/><span className="notebook-sticker">한 걸음씩, 함께 자라요!</span></div>
     </section>
     <section className="home-flow" aria-labelledby="home-flow-title">
       <h2 id="home-flow-title">이렇게 이용해요</h2>
@@ -98,7 +96,7 @@ function AccountForm({ mode, onNavigate, onGradeChange, onAuthenticated, onTeach
     finally { setSubmitting(false); }
   }
   return <section className="container account-layout">
-    <div className="account-story"><p className="eyebrow">수리력 한걸음 · 내 계정</p><h1>{signup ? <>나의 배움이<br/>시작되는 곳.</> : <>다시 만나서<br/>반가워요.</>}</h1><p>나만의 아이디로 진단에 참여하고,<br/>나의 성장 기록을 이어 갈 수 있어요.</p><div className="account-points"><span><Check size={19}/> 나의 학년에 맞는 진단</span><span><Check size={19}/> 나만의 결과와 학습 기록</span><span><Check size={19}/> 아이디로 간편하게 로그인</span></div><button className="text-button" onClick={() => onNavigate("home")}><ChevronLeft size={18}/> 홈으로 돌아가기</button></div>
+    <div className="account-story"><NotebookMascot className="account-mascot"/><p className="eyebrow">수리력 한걸음 · 내 계정</p><h1>{signup ? <>나의 배움이 <br/>시작되는 곳.</> : <>다시 만나서 <br/>반가워요.</>}</h1><p>나만의 아이디로 진단에 참여하고,<br/>나의 성장 기록을 이어 갈 수 있어요.</p><div className="account-points"><span><Check size={19}/> 나의 학년에 맞는 진단</span><span><Check size={19}/> 나만의 결과와 학습 기록</span><span><Check size={19}/> 아이디로 간편하게 로그인</span></div><button className="text-button" onClick={() => onNavigate("home")}><ChevronLeft size={18}/> 홈으로 돌아가기</button></div>
     <div className="panel account-card">
       <nav className="account-tabs" aria-label="학생 계정 메뉴"><button aria-current={!signup ? "page" : undefined} className={!signup ? "active" : ""} onClick={() => onNavigate("login")}>로그인</button><button aria-current={signup ? "page" : undefined} className={signup ? "active" : ""} onClick={() => onNavigate("signup")}>회원가입</button></nav>
       {signup && onTeacherSignup && <aside className="teacher-signup-entry" aria-label="교사 회원가입"><strong>선생님이신가요?</strong><button type="button" className="button button-outline button-block" onClick={onTeacherSignup}><GraduationCap size={20}/> 교사로 가입하기 <ArrowRight size={18}/></button><small>학교와 담당 학급을 신청하고, 최고관리자 승인 후 이용하세요.</small></aside>}

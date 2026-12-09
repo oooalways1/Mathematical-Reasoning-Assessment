@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, LayoutDashboard, LockKeyhole, LogOut, Plus, Search, Settings2, ShieldCheck, Users, X } from "lucide-react";
+import { Activity, ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, LogOut, Plus, Search, Settings2, ShieldCheck, Users, X } from "lucide-react";
 import { domains, domainScore, hasLegacyDomains } from "@/lib/assessment";
 import { GRADES, isGrade, type Grade } from "@/lib/diagnosis-blueprint";
 import StudentPortal, { type PortalPage } from "./student-portal";
+import NotebookHeading, {NotebookMascot} from "./notebook-heading";
 import type { StudentProfile } from '@/lib/diagnosis-model';
 import AnswerKeyEditor from './answer-key-editor';
 import TeacherSignup from './teacher-signup';
@@ -179,7 +180,7 @@ export default function Home() {
 
     {showTeacherSignup&&<Modal title="교사 가입 신청" onClose={()=>setShowTeacherSignup(false)}><TeacherSignup onLogin={()=>{setShowTeacherSignup(false);setShowLogin(true);}}/></Modal>}
     {showLogin && <Modal title="교사 관리페이지" onClose={() => { setShowLogin(false); setPin(""); }}>
-      <span className="modal-icon"><LockKeyhole size={27}/></span><h2>교사 관리페이지</h2>
+      <div className="teacher-welcome"><NotebookMascot animal="owl"/><div><p className="eyebrow">선생님의 수학 노트</p><h2>교사 관리페이지</h2></div></div>
       <p className="muted">개인 관리자 아이디와 비밀번호로 로그인하세요. 이전 공용 로그인은 아이디를 비워 두세요.</p><form onSubmit={(event) => void login(event)} className="form-stack">
         <label>관리자 아이디<input autoComplete="username" value={adminUsername} onChange={e=>setAdminUsername(e.target.value)} placeholder="이전 공용 로그인은 빈칸"/></label><label htmlFor="teacher-pin">비밀번호<input id="teacher-pin" type="password" required autoComplete="current-password" autoFocus value={pin} onChange={(event) => setPin(event.target.value)} placeholder="비밀번호 입력"/></label>
         <button className="button button-primary button-block" disabled={loggingIn}>{loggingIn ? "확인 중…" : "관리페이지 들어가기"} <ArrowRight size={19}/></button>
@@ -254,10 +255,7 @@ function AdminPanel({ students, results, stats, error, onAdd, onExport, onLogout
   if (detail) return <div className="container admin-content"><div className="button-row"><button className="button button-outline student-back" onClick={() => setDetail(null)}>← 대시보드로 돌아가기</button><button className="button button-outline student-back" onClick={onLogout}><LogOut size={18}/> 관리 종료</button></div><LearningJourney key={`${detail.student.id}-${detail.resultId ?? ''}`} student={detail.student} teacher initialResultId={detail.resultId}/><p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 관리 종료를 눌러 주세요.</p></div>;
 
   return <div className="container admin-content">
-    <div className="section-heading admin-heading">
-      <div><p className="eyebrow"><LayoutDashboard size={18}/> 교사를 위한 공간</p><h1>관리 대시보드</h1><p className="muted">학생별 답안·오답·진단 이력·연습 기록을 살펴보세요.</p></div>
-      <div className="button-row"><button className="button button-outline" onClick={onRefresh}>새로고침</button><button className="button button-outline" onClick={onLogout}><LogOut size={18}/> 로그아웃</button></div>
-    </div>
+    <NotebookHeading eyebrow="교사를 위한 공간" title="관리 대시보드" description="학생별 답안·진단 이력·연습 기록을 살펴보세요." animal="owl"><button className="button button-outline" onClick={onRefresh}>새로고침</button><button className="button button-outline" onClick={onLogout}><LogOut size={18}/> 로그아웃</button></NotebookHeading>
     {error && <p role="alert" className="alert">{error}</p>}
     <nav className="admin-tabs" aria-label="관리 메뉴">{([["overview", "한눈에 보기"], ["students", "학생 관리"], ["schools", "학교 관리"], ["records", "진단 기록"], ["keys", "정답 설정"], ["feedback", "피드백 자료"], ["administrators", "관리자·운영 설정"]] as const).filter(([id])=>id==='administrators'||id==='schools'?actor?.role==='super':id==='keys'?Boolean(actor&&(actor.role==='super'||actor.scopeMode!=='class')):true).map(([id, label]) =>
       <button key={id} aria-current={!detail && tab === id ? "page" : undefined} className={!detail && tab === id ? "active" : ""} onClick={() => { setTab(id); setDetail(null); }}>{label}</button>)}</nav>
