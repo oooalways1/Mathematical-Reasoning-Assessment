@@ -1,3 +1,4 @@
+import {studentDeleted} from '../../_student-trash';
 import {roleCookies} from '../../_lib';
 import {firebasePasswordValue} from '../../_passwords';
 import { env } from "cloudflare:workers";
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
     if(!firebase?.localId)return jsonError('아이디 또는 비밀번호를 확인해 주세요.',401);
     const student = await db().prepare("SELECT id, name, grade, classroom, created_at AS createdAt FROM students WHERE firebase_uid=?").bind(firebase.localId).first<Record<string, unknown>>();
     if (!student) return jsonError("계정 인증은 확인됐지만 현재 사이트에 학생 정보가 연결되지 않았습니다. 선생님께 기존 학생 정보 복원을 요청해 주세요.", 409);
+    if(await studentDeleted(String(student.id)))return jsonError('관리자가 삭제한 학생 계정입니다. 선생님께 복구를 요청해 주세요.',403);
     // Migrate only the successfully authenticated, linked identity. An email
     // collision leaves its old alias intact; profile sync must not block login.
     if(firebase.email&&firebase.idToken){const id=usernameFromEmail(firebase.email);if(USERNAME_PATTERN.test(id)){

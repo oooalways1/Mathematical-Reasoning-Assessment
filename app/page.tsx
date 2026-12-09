@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, LogOut, Plus, Search, Settings2, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, LogOut, Plus, Search, Settings2, ShieldCheck, Trash2, RotateCcw, Users, X } from "lucide-react";
 import { domains, domainScore, hasLegacyDomains } from "@/lib/assessment";
 import { GRADES, isGrade, type Grade } from "@/lib/diagnosis-blueprint";
 import StudentPortal, { type PortalPage } from "./student-portal";
@@ -14,6 +14,8 @@ import TeacherSignup from './teacher-signup';
 import AdminManagement,{AdminScope} from './admin-management';
 import LearningJourney from './learning-journey';
 import FeedbackLibrary from './feedback-library';
+import StudentDeleteForm from "./student-delete-form";
+import StudentTrashPanel from "./student-trash-panel";
 import StudentAccountEditor from './student-account-editor';
 import SchoolSelect from './school-select';
 import SchoolManager, { StudentSchoolEditor } from './school-manager';
@@ -231,6 +233,8 @@ function AdminPanel({ students, results, error, onAdd, onExport, onLogout, onRef
   const [tab, setTab] = useState<"overview" | "students" | "records" | "keys" | "feedback" | "schools" | "administrators">("overview");
   const [selectedId, setSelectedId] = useState("");
   const [detail, setDetail] = useState<{ student: Student; resultId?: string } | null>(null);
+  const [deleteStudent,setDeleteStudent]=useState<Student|null>(null),[showTrash,setShowTrash]=useState(false),[studentNotice,setStudentNotice]=useState('');
+  function deleted(){setDeleteStudent(null);setDetail(null);setStudentNotice('학생을 삭제했습니다. 삭제한 학생에서 복구할 수 있습니다.');onRefresh();}
   const [accountStudent, setAccountStudent] = useState<Student | null>(null);
   const [schoolStudent,setSchoolStudent] = useState<Student | null>(null);
   const [schoolFilter,setSchoolFilter] = useState("");
@@ -239,23 +243,23 @@ function AdminPanel({ students, results, error, onAdd, onExport, onLogout, onRef
   const [evaluationFilter,setEvaluationFilter]=useState('');
   const evaluationOptions=Array.from(new Map(results.filter(r=>r.evaluationId).map(r=>[r.evaluationId!,{id:r.evaluationId!,name:(r.evaluationTitle??'평가')+' · '+r.evaluationCode}])).values());
   const visibleResults=results.filter(result=>(!selectedId||result.studentId===selectedId)&&(!evaluationFilter||result.evaluationId===evaluationFilter));
-  if (detail) return <div className="container admin-content"><div className="button-row"><button className="button button-outline student-back" onClick={() => setDetail(null)}>← 대시보드로 돌아가기</button><button className="button button-outline student-back" onClick={onLogout}><LogOut size={18}/> 관리 종료</button></div><LearningJourney key={`${detail.student.id}-${detail.resultId ?? ''}`} student={detail.student} teacher initialResultId={detail.resultId}/><p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 관리 종료를 눌러 주세요.</p></div>;
+  if (detail) return <div className="container admin-content"><div className="button-row"><button className="button button-outline student-back" onClick={() => setDetail(null)}>← 대시보드로 돌아가기</button><button className="button button-outline student-back" onClick={onLogout}><LogOut size={18}/> 관리 종료</button><button className="button button-danger-quiet" onClick={()=>setDeleteStudent(detail.student)}><Trash2 size={17}/> 학생 삭제</button></div>{deleteStudent&&<Modal title="학생 삭제" onClose={()=>setDeleteStudent(null)}><StudentDeleteForm student={deleteStudent} onDeleted={deleted} onCancel={()=>setDeleteStudent(null)}/></Modal>}<LearningJourney key={`${detail.student.id}-${detail.resultId ?? ''}`} student={detail.student} teacher initialResultId={detail.resultId}/><p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 관리 종료를 눌러 주세요.</p></div>;
 
   const menus=([["overview","학습 대시보드"],["students","학생 관리"],["records","진단 기록"],["keys","평가·정답 설정"],["feedback","피드백 자료"],["schools","학교 관리"],["administrators","관리자·운영 설정"]] as const).filter(([id])=>id==='administrators'||id==='schools'?actor?.role==='super':id==='keys'?Boolean(actor&&(actor.role==='super'||actor.scopeMode!=='class')):true);
   const activeMenu=menus.find(([id])=>id===tab)?.[1]??'학습 관리';
   return <div className="container admin-content admin-workspace">
     <aside className="admin-sidebar"><div className="admin-sidebar-title"><BookOpenCheck size={25}/><div><strong>선생님 관리실</strong><span>수리력 한걸음</span></div></div><nav className="admin-tabs admin-side-nav" aria-label="관리 메뉴">{menus.map(([id,label])=><button key={id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={()=>{setTab(id);setDetail(null);}}>{id==='overview'?<BarChart3 size={19}/>:id==='students'?<Users size={19}/>:id==='records'?<ClipboardList size={19}/>:id==='keys'?<BookOpenCheck size={19}/>:<Settings2 size={19}/>}<span>{label}</span></button>)}</nav><p className="admin-sidebar-help">학생 관리에서 학생을 선택하면 답안과 원본 파일을 볼 수 있습니다.</p></aside>
     <div className="admin-main"><header className="admin-page-heading"><div><p>{actor?.role==='super'?'최고관리자':actor?.scopeMode==='class'?'학급 관리자':'교사 관리'}</p><h1>{activeMenu}</h1><span>{tab==='overview'?'우리 학생들의 참여와 배움을 한눈에 살펴보세요.':'필요한 정보를 선택하고 관리하세요.'}</span></div><div className="button-row"><button className="button button-outline" onClick={onRefresh}>새로고침</button><button className="button button-outline" onClick={onLogout}><LogOut size={17}/> 관리 종료</button></div></header>
-    {error&&<p role="alert" className="alert">{error}</p>}
+    {error&&<p role="alert" className="alert">{error}</p>}{studentNotice&&<p className="success-message" role="status">{studentNotice}</p>}
     {tab==='overview'&&<AdminOverview students={students} results={results} onStudent={(student,resultId)=>setDetail({student,resultId})} onStudents={()=>setTab('students')} onKeys={()=>setTab('keys')} onRecords={()=>setTab('records')} onExport={onExport} canEditKeys={Boolean(actor&&(actor.role==='super'||actor.scopeMode!=='class'))}/>}
 
-    {!detail && tab === "students" && <section className="panel">
-      <div className="panel-toolbar"><div><h2>학생 목록</h2><p className="muted">학교별 학생 정보와 학년을 확인하고, 기존 학생의 학교를 배정하세요.</p></div><div className="toolbar-controls"><select aria-label="학교별 학생 조회" value={schoolFilter} onChange={event=>setSchoolFilter(event.target.value)}><option value="">전체 학교</option><option value="unassigned">학교 미지정</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><SearchInput value={query} onChange={setQuery}/><button className="button button-primary" onClick={onAdd}><Plus size={19}/> 학생 추가</button></div></div>
+    {!detail && tab === "students" && (showTrash?<StudentTrashPanel onBack={()=>setShowTrash(false)} onRestored={()=>{setStudentNotice('학생과 누적 기록을 복구했습니다.');onRefresh();}}/>:<section className="panel">
+      <div className="panel-toolbar"><div><h2>학생 목록</h2><p className="muted">학교별 학생 정보와 학년을 확인하고, 기존 학생의 학교를 배정하세요.</p></div><div className="toolbar-controls"><select aria-label="학교별 학생 조회" value={schoolFilter} onChange={event=>setSchoolFilter(event.target.value)}><option value="">전체 학교</option><option value="unassigned">학교 미지정</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><SearchInput value={query} onChange={setQuery}/><button className="button button-outline" onClick={()=>setShowTrash(true)}><RotateCcw size={17}/> 삭제한 학생</button><button className="button button-primary" onClick={onAdd}><Plus size={19}/> 학생 추가</button></div></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>이름</th><th>초등학교</th><th>학년·반</th><th>진단 횟수</th><th><span className="sr-only">진단</span></th></tr></thead><tbody>
-        {matched.map((student) => <tr key={student.id}><td><strong>{student.name}</strong></td><td>{student.schoolName ?? "학교 미지정"}<small>{student.schoolRegion}</small></td><td>{student.grade}학년 {student.classroom}</td><td>{student.assessmentCount ?? 0}회</td><td><div className="button-row"><button className="button button-soft" onClick={() => setDetail({ student })}>학생 상세 <ArrowRight size={17}/></button><button className="button button-outline" onClick={() => setSchoolStudent(student)}>학교 배정</button><button className="button button-outline" onClick={() => setAccountStudent(student)}>로그인 관리</button></div></td></tr>)}
+        {matched.map((student) => <tr key={student.id}><td><strong>{student.name}</strong></td><td>{student.schoolName ?? "학교 미지정"}<small>{student.schoolRegion}</small></td><td>{student.grade}학년 {student.classroom}</td><td>{student.assessmentCount ?? 0}회</td><td><div className="button-row"><button className="button button-soft" onClick={() => setDetail({ student })}>학생 상세 <ArrowRight size={17}/></button><button className="button button-outline" onClick={() => setSchoolStudent(student)}>학교 배정</button><button className="button button-outline" onClick={() => setAccountStudent(student)}>로그인 관리</button><button className="button button-danger-quiet" onClick={()=>setDeleteStudent(student)}><Trash2 size={16}/> 학생 삭제</button></div></td></tr>)}
       </tbody></table></div>
       {!matched.length && <div className="empty-state"><Users size={32}/><h3>{students.length ? "검색 결과가 없어요" : "첫 학생을 등록해 주세요"}</h3><p>{students.length ? "다른 이름으로 검색해 주세요." : "위의 학생 추가 버튼으로 시작할 수 있어요."}</p></div>}
-    </section>}
+    </section>)}
 
     {!detail && tab === "records" && <section className="panel">
       <div className="panel-toolbar"><div><h2>진단 기록</h2><p className="muted">학생별 결과를 조회하고 내려받아요.</p></div><div className="toolbar-controls"><select aria-label="학생 선택" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}><option value="">전체 학생</option>{students.map((student) => <option key={student.id} value={student.id}>{student.schoolName ?? "학교 미지정"} · {student.name} · {student.grade}학년 {student.classroom}</option>)}</select><select aria-label="평가별 기록 조회" value={evaluationFilter} onChange={e=>setEvaluationFilter(e.target.value)}><option value="">전체 평가</option>{evaluationOptions.map(form=><option key={form.id} value={form.id}>{form.name}</option>)}</select><button className="button button-outline" onClick={onExport}><Download size={19}/> CSV 다운로드</button></div></div>
@@ -272,6 +276,7 @@ function AdminPanel({ students, results, error, onAdd, onExport, onLogout, onRef
     {schoolStudent && <Modal title="학생 학교 배정" onClose={()=>setSchoolStudent(null)}><StudentSchoolEditor student={schoolStudent} onSaved={()=>{setSchoolStudent(null);onRefresh();}}/></Modal>}
     {!detail && tab === 'keys' && <AnswerKeyEditor onSaved={onRefresh} schoolId={typeof document==='undefined'?'':document.cookie.split('; ').find(v=>v.startsWith('school_scope='))?.slice(13)??''}/>}
     {!detail && tab === 'feedback' && <FeedbackLibrary/>}
+    {deleteStudent&&<Modal title="학생 삭제" onClose={()=>setDeleteStudent(null)}><StudentDeleteForm student={deleteStudent} onDeleted={deleted} onCancel={()=>setDeleteStudent(null)}/></Modal>}
     {accountStudent && <Modal title="학생 로그인 관리" onClose={() => setAccountStudent(null)}><StudentAccountEditor key={accountStudent.id} student={accountStudent}/></Modal>}
     <p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 관리 종료를 눌러 주세요.</p>
     </div>

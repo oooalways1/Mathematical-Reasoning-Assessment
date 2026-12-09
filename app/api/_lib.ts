@@ -73,6 +73,7 @@ export async function studentSessionId(request: Request) {
   const [id, expiresAt, signature, extra] = token.split(".");
   if (!id || !expiresAt || !signature || extra !== undefined || !/^\d+$/.test(expiresAt) || Number(expiresAt) <= Date.now()) return null;
   if (!await verify(`student.${id}.${expiresAt}`, signature)) return null;
+  if(await (await import('./_student-trash')).studentDeleted(id))return null;
   const revocation = await db().prepare('SELECT attempts FROM admin_attempts WHERE bucket=? AND expires_at>?')
     .bind(`student-revocation:${id}`, Date.now()).first<{ attempts: number }>();
   const issuedAt = Number(expiresAt) - 2 * 60 * 60 * 1000;

@@ -2,6 +2,7 @@ import {classroomKey} from '@/lib/teacher-scope';
 import { createAccessCode, db, isTeacher, jsonError, privateJson, sameOrigin, studentSessionId } from "../_lib";
 import { activeSchool, schoolAssignment, withSchools } from '../_schools';
 import {administrator,canSchool,canStudent,requestedSchool,studentAccessFilter,assessmentAccessFilter,audit} from '../_tenancy';
+import {activeStudentSql} from '../_student-trash';
 
 export async function GET(request: Request) {
   const actor=await administrator(request);const teacher=Boolean(actor);
@@ -70,9 +71,27 @@ export async function PATCH(request: Request) {
   try {
     const school = await activeSchool(body.schoolId);
     if (!school) return jsonError('가입 가능한 학교를 선택해 주세요.');
-    const student = await db().prepare('SELECT id FROM students WHERE id=?').bind(body.studentId).first();
+    const student = await db().prepare('SELECT id FROM students s WHERE s.id=? AND '+activeStudentSql('s')).bind(body.studentId).first();
     if (!student) return jsonError('학생을 찾지 못했습니다.',404);
     await schoolAssignment(body.studentId,school.id).run();
     return privateJson({ok:true});
   } catch { return jsonError('학교 배정을 저장하지 못했습니다.',503); }
+}
+
+export async function DELETE(request:Request){
+ if(!sameOrigin(request))return jsonError('잘못된 요청입니다.',403);
+ const actor=await administrator(request);if(!actor)return jsonError('관리자 로그인이 필요합니다.',401);
+ try{
+  const body=await request.json() as {studentId?:unknown;confirmName?:unknown;reason?:unknown};
+  if(typeof body.studentId!=='string'||typeof body.confirmName!=='string'||!body.confirmName.trim())return jsonError('삭제할 학생 이름을 정확히 입력해 주세요.');
+  if(!await canStudent(actor,body.studentId))return jsonError('학생을 찾지 못했습니다.',404);
+  const scope=studentAccessFilter(actor,requestedSchool(request,actor)),database=db(),operation=crypto.randomUUID(),now=Date.now(),at=new Date(now).toISOString(),reason=typeof body.reason==='string'?body.reason.trim().slice(0,200):'';
+  const result=await database.batch([
+   database.prepare('INSERT OR IGNORE INTO student_trash(student_id,operation_id,deleted_at,actor_id,reason) SELECT s.id,?,?,?,? FROM students s WHERE s.id=? AND s.name=? AND '+scope.sql).bind(operation,at,actor.id,reason,body.studentId,body.confirmName.trim(),...scope.values),
+   database.prepare("INSERT INTO admin_attempts(bucket,attempts,expires_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM student_trash WHERE operation_id=?) ON CONFLICT(bucket) DO UPDATE SET attempts=MAX(admin_attempts.attempts,excluded.attempts),expires_at=MAX(admin_attempts.expires_at,excluded.expires_at)").bind('student-revocation:'+body.studentId,now,now+7200000,operation),
+   database.prepare("INSERT INTO audit_log(id,actor_id,action,school_id,target_id,details,created_at) SELECT ?,?,'student.delete-soft',(SELECT school_id FROM student_schools WHERE student_id=student_trash.student_id),student_id,?,? FROM student_trash WHERE operation_id=?").bind(crypto.randomUUID(),actor.id,JSON.stringify({reason}),at,operation),
+  ]);
+  if(result[0].meta.changes!==1)return jsonError('학생 이름이나 관리 범위가 달라졌습니다. 목록을 새로고침해 주세요.',409);
+  return privateJson({ok:true,message:'학생을 삭제했습니다. 삭제한 학생 목록에서 복구할 수 있습니다.'});
+ }catch(error){if(error instanceof Error&&error.message==='FORBIDDEN')return jsonError('담당 학교만 관리할 수 있습니다.',403);return jsonError('학생을 삭제하지 못했습니다. 다시 시도해 주세요.',503);}
 }
