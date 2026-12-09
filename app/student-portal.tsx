@@ -18,7 +18,6 @@ const domainIcons = [Calculator, TrendingUp, Shapes, ChartNoAxesCombined];
 
 export default function StudentPortal({ page, initialGrade, onNavigate, onGradeChange, onAuthenticated, onTeacherSignup, student, sessionLoading }: Navigation & { page: PortalPage; initialGrade: Grade; student: StudentProfile | null; sessionLoading: boolean }) {
   return <>
-    <div className="preview-banner"><span/>수리력 진단 <span className="preview-separator">·</span> 나만의 아이디로 시작해요.</div>
     {page === "home" && <Landing onNavigate={onNavigate} student={student} sessionLoading={sessionLoading}/>}
     {(page === "signup" || page === "login") && <AccountForm key={page} mode={page} onTeacherSignup={onTeacherSignup} onNavigate={onNavigate} onGradeChange={onGradeChange} onAuthenticated={onAuthenticated}/>}
     {page === "diagnosis" && <Diagnosis key={student?.id ?? initialGrade} student={student} sessionLoading={sessionLoading} initialGrade={initialGrade} onNavigate={onNavigate}/>}

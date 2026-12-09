@@ -1,0 +1,42 @@
+.site-header .header-inner{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;min-height:94px;padding-block:14px}
+.site-header .brand{justify-self:start;white-space:nowrap}
+.site-header .header-account{justify-self:end;justify-content:flex-end;min-width:0;gap:18px}
+.site-header .signed-student{min-width:0;max-width:200px}
+.site-header .portal-nav{display:flex;align-items:stretch;justify-content:center;gap:7px;padding:6px;border:1px solid #d5e3f5;border-radius:23px;background:#f0f5fd;box-shadow:inset 0 1px 3px #2b57930a}
+.site-header .portal-nav .portal-nav-button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 13px;border:1px solid transparent;border-radius:17px;background:transparent;color:#526b8a;font-size:15px;font-weight:750;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s,transform .15s}
+.site-header .portal-nav .portal-nav-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border:1px solid #d7e5f6;border-radius:11px;background:#fff;color:#5481bc}
+.site-header .portal-nav .nav-results .portal-nav-icon{color:#468675;background:#eff8f4;border-color:#d3e8de}
+.site-header .portal-nav .nav-playground .portal-nav-icon{color:#b0792a;background:#fff7e6;border-color:#f0e1bd}
+.site-header .portal-nav .portal-nav-button:hover{color:#285caa;background:#e1ecfc;transform:translateY(-1px)}
+.site-header .portal-nav .portal-nav-button[aria-current=page]{color:#fff;background:linear-gradient(140deg,#4388ec,#2866c1);border-color:#3272cb;box-shadow:0 3px 0 #1f539d,0 4px 10px #2a65b82b}
+.site-header .portal-nav .portal-nav-button[aria-current=page] .portal-nav-icon{color:#fff;background:#ffffff24;border-color:#ffffff38}
+.site-header .portal-nav .portal-nav-button::after{content:none}
+.site-header .portal-nav .portal-nav-button:active{transform:translateY(1px);box-shadow:none}
+.site-header .portal-nav .portal-nav-button:focus-visible{outline:3px solid #e8ab3d;outline-offset:4px}
+@media(max-width:1100px){
+ .site-header .header-inner{grid-template-columns:minmax(0,1fr) auto;gap:14px 18px;padding-block:15px 17px}
+ .site-header .header-account{grid-column:2;grid-row:1;margin:0}
+ .site-header .signed-student{max-width:260px}
+ .site-header .portal-nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;max-width:580px;justify-self:center;gap:8px;order:initial}
+ .site-header .portal-nav .portal-nav-button{min-height:49px}
+}
+@media(max-width:600px){
+ .site-header .header-inner{gap:14px 10px;padding-block:13px 15px;min-height:0}
+ .site-header .brand{font-size:18px;gap:8px}
+ .site-header .brand-icon{width:34px;height:36px}
+ .site-header .header-account{gap:11px}
+ .site-header .signed-student{max-width:150px;font-size:12px}
+ .site-header .portal-nav{gap:5px;padding:5px;border-radius:20px}
+ .site-header .portal-nav .portal-nav-button{gap:6px;padding:7px 5px;min-height:55px;font-size:13px;border-radius:15px}
+ .site-header .portal-nav .portal-nav-icon{width:28px;height:30px;border-radius:10px}
+ .site-header .portal-nav .portal-nav-icon svg{width:18px;height:18px}
+}
+@media(max-width:420px){
+ .site-header .brand{font-size:16px;gap:7px}
+ .site-header .brand-icon{width:31px;height:33px}
+ .site-header .header-account{gap:9px}
+ .site-header .header-account .button{padding-inline:11px;font-size:13px}
+ .site-header .signed-student{max-width:116px;font-size:11px}
+ .site-header .portal-nav .portal-nav-button{flex-direction:column;gap:5px;min-height:70px;font-size:13px;padding:7px 3px}
+}
+@media(prefers-reduced-motion:reduce){.site-header .portal-nav .portal-nav-button{transition:none;transform:none}}

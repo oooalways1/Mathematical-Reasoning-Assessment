@@ -3,6 +3,7 @@ import "./globals.css";
 import "./portal.css";
 import "./notebook-theme.css";
 import "./admin-dashboard.css";
+import "./portal-header.css";
 
 export const metadata: Metadata = {
   title: "수리력 한걸음 | 수리력 진단·분석",

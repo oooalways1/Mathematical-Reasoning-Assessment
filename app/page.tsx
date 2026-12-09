@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, LogOut, Plus, Search, Settings2, ShieldCheck, Trash2, RotateCcw, Users, X } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, House, LogOut, NotebookPen, Plus, Search, Settings2, Shapes, ShieldCheck, Trash2, RotateCcw, Users, X } from "lucide-react";
 import { domains, domainScore, hasLegacyDomains } from "@/lib/assessment";
 import { GRADES, isGrade, type Grade } from "@/lib/diagnosis-blueprint";
 import StudentPortal, { type PortalPage } from "./student-portal";
@@ -172,7 +172,7 @@ export default function Home() {
   return <main className="app-shell">
     <header className="site-header"><div className="container header-inner">
       <button onClick={() => navigate("home")} className="brand" aria-label="수리력 한걸음 홈"><span className="brand-icon"><BookOpenCheck size={25}/></span><span>수리력 한걸음</span></button>
-      <nav className="portal-nav" aria-label="주 메뉴">{([["home", "홈"], ["results", "나의 학습"], ["playground", "수학 놀이터"]] as const).map(([id, label]) => <button key={id} aria-current={!showAdmin && page === id ? "page" : undefined} onClick={() => navigate(id)}>{label}</button>)}</nav>
+      <nav className="portal-nav" aria-label="주 메뉴">{([["home", "홈",House], ["results", "나의 학습",NotebookPen], ["playground", "수학 놀이터",Shapes]] as const).map(([id, label,Icon]) => <button type="button" className={`portal-nav-button nav-${id}`} key={id} aria-current={!showAdmin && page === id ? "page" : undefined} onClick={() => navigate(id)}><span className="portal-nav-icon" aria-hidden="true"><Icon size={20}/></span><span>{label}</span></button>)}</nav>
       <div className="header-account">{showAdmin&&admin ? <><span className="signed-student">교사 · 관리자</span><button className="header-login" onClick={()=>void logout()}>관리 종료</button></> : studentProfile ? <><span className="signed-student">{studentProfile.schoolName ?? "학교 미지정"} · {studentProfile.name} · {studentProfile.grade}학년</span><button className="header-login" onClick={() => void studentLogout()}>로그아웃</button></> : <><button className="header-login" aria-current={!showAdmin && page === "login" ? "page" : undefined} onClick={() => navigate("login")}>로그인</button><button className="button button-primary" aria-current={!showAdmin && page === "signup" ? "page" : undefined} onClick={() => navigate("signup")}>회원가입</button></>}</div>
     </div></header>
 
