@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const bundle=await build({entryPoints:['lib/admin-dashboard.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {dashboardSnapshot,scorePercent}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const students=[['a',3,'1반','s1'],['b',3,'1반','s1'],['c',1,'1반','s1'],['d',3,'1반','s2'],['e',3,'2반','s1']].map(([id,grade,classroom,schoolId])=>({id,name:id,grade,classroom,schoolId,createdAt:'2026-01-01'}));
+const metric=(correct,total,pending=0)=>({correct,total,answered:total,incorrect:total-correct,unanswered:0,pending,accuracy:Math.round(correct/total*100),reportable:pending===0});
+const result=(id,studentId,score,extra={})=>({id,studentId,totalScore:score,maxScore:100,domains:{},completedAt:'2026-12-08T00:00:00Z',comparisonGroup:'A',grade:3,evaluationSchoolId:'s1',domainMetrics:{'수와 연산':metric(1,2)},...extra});
+const results=[result('a-old','a',100,{completedAt:'2026-12-01T00:00:00Z'}),result('a-new','a',50),result('b','b',90,{pending:1,unanswered:1,domainMetrics:{'수와 연산':metric(1,2),'도형과 측정':metric(0,1,1)}}),result('outside','d',100),result('different-form','a',100,{comparisonGroup:'B'}),result('different-grade','c',100,{comparisonGroup:'C',grade:1})];
+const snapshot=dashboardSnapshot(students,results,'A');
+assert.equal(snapshot.roster.length,3);assert.equal(snapshot.submitted,2);assert.equal(snapshot.notSubmitted,1);assert.equal(snapshot.participation,67);assert.equal(snapshot.average,50);assert.equal(snapshot.finalized.length,1);assert.equal(snapshot.pending.length,1);assert.equal(snapshot.blanks.length,1);assert.equal(snapshot.practice.length,1);assert.equal(snapshot.latest.get('a').id,'a-new');assert.equal(snapshot.areas.find(a=>a.name==='수와 연산').value,50);assert.equal(snapshot.areas.find(a=>a.name==='도형과 측정').value,null);assert.deepEqual(snapshot.distribution.map(b=>b.count),[0,0,1]);
+assert.equal(dashboardSnapshot(students,results,'A','3','2반').submitted,0);assert.equal(dashboardSnapshot(students,results,'A','3','2반').notSubmitted,1);
+assert.equal(dashboardSnapshot(students,results,'C').roster.length,1);assert.equal(dashboardSnapshot(students,results,'C').average,100);
+assert.equal(dashboardSnapshot(students,results,'').average,null);assert.equal(dashboardSnapshot(students,results,'unknown').submitted,0);
+assert.equal(dashboardSnapshot(students.filter(s=>s.id==='a'),results,'A').submitted,1);
+const global=dashboardSnapshot(students,[result('global','d',0,{comparisonGroup:'global',evaluationSchoolId:null,domainMetrics:{'수와 연산':{...metric(0,2),answered:0,unanswered:2}},unanswered:2})],'global');assert.equal(global.roster.length,4);assert.equal(global.areas[0].value,0);assert.equal(global.average,0);
+assert.equal(scorePercent(result('fraction','a',4,{maxScore:5})),80);assert.equal(scorePercent(result('bad','a',4,{maxScore:0})),null);
+assert.equal(dashboardSnapshot([],[],'').notSubmitted,0);
+console.log('PASS: dashboard uses same-criteria latest results, school/grade/class/current-roster isolation, provisional-score exclusion, blank-inclusive areas, normalized scores and empty states');

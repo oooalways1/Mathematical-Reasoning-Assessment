@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, LogOut, Plus, Search, Settings2, ShieldCheck, Users, X } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpenCheck, ClipboardList, Download, GraduationCap, LogOut, Plus, Search, Settings2, ShieldCheck, Users, X } from "lucide-react";
 import { domains, domainScore, hasLegacyDomains } from "@/lib/assessment";
 import { GRADES, isGrade, type Grade } from "@/lib/diagnosis-blueprint";
 import StudentPortal, { type PortalPage } from "./student-portal";
-import NotebookHeading, {NotebookMascot} from "./notebook-heading";
+import {NotebookMascot} from "./notebook-heading";
+import AdminOverview from "./admin-overview";
+import type {DashboardStudent,DashboardResult} from "@/lib/admin-dashboard";
 import type { StudentProfile } from '@/lib/diagnosis-model';
 import AnswerKeyEditor from './answer-key-editor';
 import TeacherSignup from './teacher-signup';
@@ -16,8 +18,8 @@ import StudentAccountEditor from './student-account-editor';
 import SchoolSelect from './school-select';
 import SchoolManager, { StudentSchoolEditor } from './school-manager';
 
-type Student = { id: string; name: string; grade: number; classroom: string; schoolId?: string | null; schoolName?: string | null; schoolRegion?: string | null; createdAt: string; latestScore?: number | null; assessmentCount?: number };
-type Result = { comparisonGroup?:string|null;grade?:number;domainMetrics?:Record<string,import("@/lib/result-metrics").DomainMetrics>; keyVersion?:string|null; evaluationId?:string|null; evaluationTitle?:string|null; evaluationCode?:string|null; id: string; studentId: string; totalScore: number; maxScore: number; domains: Record<string, number>; completedAt: string };
+type Student = DashboardStudent;
+type Result = DashboardResult;
 const initialStats = { students: 0, assessments: 0, average: null as number|null, growth: 0 };
 
 function downloadCsv(rows: unknown[][], filename: string) {
@@ -45,6 +47,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [adminNotice, setAdminNotice] = useState("");
   const [showTeacherSignup,setShowTeacherSignup]=useState(false);
+  const [loginEntry,setLoginEntry]=useState<'teacher'|'admin'>('admin');
   const [showLogin, setShowLogin] = useState(false);
   const [admin, setAdmin] = useState(false);
   const [pin, setPin] = useState("");const [adminUsername,setAdminUsername]=useState(''),[scopeRevision,setScopeRevision]=useState(0);
@@ -83,7 +86,7 @@ export default function Home() {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("teacher") === "1") {
-      setShowLogin(true); void checkTeacherAccount();
+      setLoginEntry('teacher');setShowLogin(true); void checkTeacherAccount();
       window.history.replaceState(null, "", "/");
     }
   }, []);
@@ -157,7 +160,9 @@ export default function Home() {
     } catch { setLoginError("관리페이지 연결을 확인하지 못했습니다. 다시 열어 주세요."); }
   }
 
+  function openTeacher(signup=false) {setLoginEntry('teacher');setPin('');setLoginError('');setShowTeacherSignup(signup);setShowLogin(!signup);}
   function openAdmin() {
+    setLoginEntry('admin');setShowTeacherSignup(false);
     if (admin) setShowAdmin(true);
     else { setPin(""); setLoginError(""); setShowLogin(true); void checkTeacherAccount(); }
   }
@@ -169,24 +174,24 @@ export default function Home() {
       <div className="header-account">{showAdmin&&admin ? <><span className="signed-student">교사 · 관리자</span><button className="header-login" onClick={()=>void logout()}>관리 종료</button></> : studentProfile ? <><span className="signed-student">{studentProfile.schoolName ?? "학교 미지정"} · {studentProfile.name} · {studentProfile.grade}학년</span><button className="header-login" onClick={() => void studentLogout()}>로그아웃</button></> : <><button className="header-login" aria-current={!showAdmin && page === "login" ? "page" : undefined} onClick={() => navigate("login")}>로그인</button><button className="button button-primary" aria-current={!showAdmin && page === "signup" ? "page" : undefined} onClick={() => navigate("signup")}>회원가입</button></>}</div>
     </div></header>
 
-    {!showAdmin && <StudentPortal page={page} initialGrade={initialGrade} onNavigate={navigate} onGradeChange={setInitialGrade} onAuthenticated={authenticated} onTeacherSignup={()=>{setShowLogin(false);setShowTeacherSignup(true);}} student={studentProfile} sessionLoading={sessionLoading}/>}
+    {!showAdmin && <StudentPortal page={page} initialGrade={initialGrade} onNavigate={navigate} onGradeChange={setInitialGrade} onAuthenticated={authenticated} onTeacherSignup={()=>openTeacher(true)} student={studentProfile} sessionLoading={sessionLoading}/>}
     {showAdmin && admin && <>{adminNotice && <p className="container admin-notice" role="status">{adminNotice}</p>}<AdminScope onChange={()=>{setStudents([]);setResults([]);setScopeRevision(n=>n+1);void loadAdmin();}}/><AdminPanel key={scopeRevision} students={students} results={results} stats={stats} error={error}
       onAdd={() => { setAddError(""); setShowAddStudent(true); }} onExport={exportCsv} onLogout={() => void logout()}
       onRefresh={() => void loadAdmin()}/></>}
 
     <footer className="site-footer"><div className="container">
-      <nav className="footer-nav" aria-label="교사 관리"><button className={`admin-tab ${showAdmin ? "active" : ""}`} onClick={openAdmin}><Settings2 size={19}/> 교사 로그인 · 관리페이지</button><button className="admin-tab" onClick={()=>{setShowLogin(false);setShowTeacherSignup(true);}}>교사 가입 신청</button></nav>
+      <nav className="footer-nav" aria-label="교사 관리"><button className="admin-tab" onClick={()=>openTeacher()}><GraduationCap size={19}/> 교사 로그인 / 가입 신청</button><button className={`admin-tab ${showAdmin ? "active" : ""}`} onClick={openAdmin}><Settings2 size={19}/> 관리페이지</button></nav>
     </div></footer>
 
-    {showTeacherSignup&&<Modal title="교사 가입 신청" onClose={()=>setShowTeacherSignup(false)}><TeacherSignup onLogin={()=>{setShowTeacherSignup(false);setShowLogin(true);}}/></Modal>}
-    {showLogin && <Modal title="교사 관리페이지" onClose={() => { setShowLogin(false); setPin(""); }}>
-      <div className="teacher-welcome"><NotebookMascot animal="owl"/><div><p className="eyebrow">선생님의 수학 노트</p><h2>교사 관리페이지</h2></div></div>
-      <p className="muted">개인 관리자 아이디와 비밀번호로 로그인하세요. 이전 공용 로그인은 아이디를 비워 두세요.</p><form onSubmit={(event) => void login(event)} className="form-stack">
-        <label>관리자 아이디<input autoComplete="username" value={adminUsername} onChange={e=>setAdminUsername(e.target.value)} placeholder="이전 공용 로그인은 빈칸"/></label><label htmlFor="teacher-pin">비밀번호<input id="teacher-pin" type="password" required autoComplete="current-password" autoFocus value={pin} onChange={(event) => setPin(event.target.value)} placeholder="비밀번호 입력"/></label>
-        <button className="button button-primary button-block" disabled={loggingIn}>{loggingIn ? "확인 중…" : "관리페이지 들어가기"} <ArrowRight size={19}/></button>
-      </form>
-      <button className="button button-outline button-block" onClick={()=>{setShowLogin(false);setPin('');setShowTeacherSignup(true);}}>처음 오셨나요? 교사 가입 신청</button>
-      {loginError && <p role="alert" className="alert">{loginError}</p>}
+    {(showLogin||showTeacherSignup)&&<Modal title={loginEntry==='teacher'?'교사 로그인 / 가입 신청':'관리페이지 로그인'} onClose={()=>{setShowLogin(false);setShowTeacherSignup(false);setPin('');setLoginError('');}}>
+      {loginEntry==='teacher'&&<nav className="teacher-access-tabs" aria-label="교사 계정 메뉴"><button aria-current={!showTeacherSignup?'page':undefined} onClick={()=>{setShowTeacherSignup(false);setShowLogin(true);setLoginError('');}}>교사 로그인</button><button aria-current={showTeacherSignup?'page':undefined} onClick={()=>{setShowTeacherSignup(true);setShowLogin(false);setPin('');setLoginError('');}}>가입 신청</button></nav>}
+      {showTeacherSignup&&loginEntry==='teacher'?<TeacherSignup onLogin={()=>{setShowTeacherSignup(false);setShowLogin(true);}}/>:<>
+        <div className="teacher-welcome"><NotebookMascot animal="owl"/><div><p className="eyebrow">{loginEntry==='teacher'?'선생님의 수학 노트':'운영·학습 관리'}</p><h2>{loginEntry==='teacher'?'교사 로그인':'관리페이지'}</h2></div></div>
+        <p className="muted">{loginEntry==='teacher'?'승인된 교사 아이디로 로그인해 주세요.':'관리자 아이디와 비밀번호로 로그인하세요. 이전 공용 로그인은 아이디를 비워 두세요.'}</p><form onSubmit={(event)=>void login(event)} className="form-stack">
+          <label>{loginEntry==='teacher'?'교사 아이디':'관리자 아이디'}<input autoComplete="username" required={loginEntry==='teacher'} value={adminUsername} onChange={e=>setAdminUsername(e.target.value)} placeholder={loginEntry==='teacher'?'교사 아이디 입력':'이전 공용 로그인은 빈칸'}/></label><label htmlFor="teacher-pin">비밀번호<input id="teacher-pin" type="password" required autoComplete="current-password" autoFocus value={pin} onChange={event=>setPin(event.target.value)} placeholder="비밀번호 입력"/></label>
+          <button className="button button-primary button-block" disabled={loggingIn}>{loggingIn?'확인 중…':loginEntry==='teacher'?'교사 로그인':'관리페이지 들어가기'} <ArrowRight size={19}/></button>
+        </form>{loginError&&<p role="alert" className="alert">{loginError}</p>}
+      </>}
     </Modal>}
 
     {showAddStudent && <Modal title="학생 정보 등록" onClose={() => setShowAddStudent(false)}>
@@ -217,15 +222,7 @@ function Modal({ children, title, onClose }: { children: ReactNode; title: strin
   }}><button type="button" className="modal-close" onClick={onClose} aria-label="닫기"><X size={23}/></button>{children}</dialog>;
 }
 
-function DomainBar({ domain, value, index }: { domain: string; value?: number; index: number }) {
-  return <div className={`domain-bar tone-${index}`}><div className="domain-bar-label"><span>{domain}</span><strong>{value === undefined ? "진단 전" : `${value}%`}</strong></div><div className="domain-track"><div style={{ width: `${value ?? 0}%` }}/></div></div>;
-}
-
-function StatCard({ icon, label, value, note }: { icon: ReactNode; label: string; value: string; note: string }) {
-  return <div className="panel stat-card"><div className="stat-top"><span>{label}</span><span className="stat-icon">{icon}</span></div><strong>{value}</strong><p>{note}</p></div>;
-}
-
-function AdminPanel({ students, results, stats, error, onAdd, onExport, onLogout, onRefresh }: {
+function AdminPanel({ students, results, error, onAdd, onExport, onLogout, onRefresh }: {
   students: Student[]; results: Result[]; stats: typeof initialStats; error: string;
   onAdd: () => void; onExport: () => void; onLogout: () => void; onRefresh: () => void;
 }) {
@@ -242,37 +239,15 @@ function AdminPanel({ students, results, stats, error, onAdd, onExport, onLogout
   const [evaluationFilter,setEvaluationFilter]=useState('');
   const evaluationOptions=Array.from(new Map(results.filter(r=>r.evaluationId).map(r=>[r.evaluationId!,{id:r.evaluationId!,name:(r.evaluationTitle??'평가')+' · '+r.evaluationCode}])).values());
   const visibleResults=results.filter(result=>(!selectedId||result.studentId===selectedId)&&(!evaluationFilter||result.evaluationId===evaluationFilter));
-    const hasLegacy = results.some((result) => hasLegacyDomains(result.domains));
-  const cohortOptions=Array.from(new Map(results.filter(r=>r.comparisonGroup).map(r=>[r.comparisonGroup!,{id:r.comparisonGroup!,label:`${r.grade}학년 · ${r.evaluationTitle} · ${r.evaluationCode} · 기준 ${r.keyVersion?.slice(0,6)}`}])).values());
-  const [cohortChoice,setCohortChoice]=useState('');
-  const cohortId=cohortChoice||(cohortOptions.length===1?cohortOptions[0].id:'');
-  const cohort=results.filter(r=>r.comparisonGroup===cohortId);
-  const latest=Array.from(new Map([...cohort].sort((a,b)=>a.completedAt.localeCompare(b.completedAt)).map(r=>[r.studentId,r])).values());
-  const cohortAverage=latest.length?Math.round(latest.reduce((sum,r)=>sum+r.totalScore/r.maxScore*100,0)/latest.length):null;
-  const areaAverage=domains.map(domain=>{const eligible=latest.map(r=>r.domainMetrics?.[domain]).filter(d=>d?.reportable);const total=eligible.reduce((sum,d)=>sum+(d?.total??0),0),correct=eligible.reduce((sum,d)=>sum+(d?.correct??0),0);return {domain,value:total?Math.round(correct/total*100):undefined};});
-
-
   if (detail) return <div className="container admin-content"><div className="button-row"><button className="button button-outline student-back" onClick={() => setDetail(null)}>← 대시보드로 돌아가기</button><button className="button button-outline student-back" onClick={onLogout}><LogOut size={18}/> 관리 종료</button></div><LearningJourney key={`${detail.student.id}-${detail.resultId ?? ''}`} student={detail.student} teacher initialResultId={detail.resultId}/><p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 관리 종료를 눌러 주세요.</p></div>;
 
-  return <div className="container admin-content">
-    <NotebookHeading eyebrow="교사를 위한 공간" title="관리 대시보드" description="학생별 답안·진단 이력·연습 기록을 살펴보세요." animal="owl"><button className="button button-outline" onClick={onRefresh}>새로고침</button><button className="button button-outline" onClick={onLogout}><LogOut size={18}/> 로그아웃</button></NotebookHeading>
-    {error && <p role="alert" className="alert">{error}</p>}
-    <nav className="admin-tabs" aria-label="관리 메뉴">{([["overview", "한눈에 보기"], ["students", "학생 관리"], ["schools", "학교 관리"], ["records", "진단 기록"], ["keys", "정답 설정"], ["feedback", "피드백 자료"], ["administrators", "관리자·운영 설정"]] as const).filter(([id])=>id==='administrators'||id==='schools'?actor?.role==='super':id==='keys'?Boolean(actor&&(actor.role==='super'||actor.scopeMode!=='class')):true).map(([id, label]) =>
-      <button key={id} aria-current={!detail && tab === id ? "page" : undefined} className={!detail && tab === id ? "active" : ""} onClick={() => { setTab(id); setDetail(null); }}>{label}</button>)}</nav>
-
-    {!detail && tab === "overview" && <>
-      <label className="result-picker">평균을 볼 평가<select value={cohortId} onChange={e=>setCohortChoice(e.target.value)}><option value="">평가를 선택하세요</option>{cohortOptions.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label><p className="form-note">학년·평가·문항·정답 기준이 같은 결과 중 학생별 최신 기록 {latest.length}건을 반영합니다. 채점이 확정된 영역의 전체 문항을 기준으로 계산합니다.</p><div className="stat-grid"><StatCard icon={<Users size={24}/>} label="등록 학생" value={`${stats.students}명`} note="전체 학급"/><StatCard icon={<ClipboardList size={24}/>} label="누적 진단" value={`${stats.assessments}회`} note="저장된 진단 기록"/><StatCard icon={<Activity size={24}/>} label="평균 점수" value={cohortAverage===null?'평가 선택':`${cohortAverage}점`} note="선택한 동일 평가 · 학생별 최신 기록"/></div>
-      <div className="dashboard-grid">
-        <section className="panel dashboard-panel"><div className="panel-heading"><div><h2>영역별 학급 평균</h2><p>선택한 동일 평가 · 학생별 최신 기록</p></div><BarChart3 size={24}/></div><div className="domain-bars">{areaAverage.map(({ domain, value }, index) => value===undefined?<p className="form-note" key={domain}>{domain} · {cohortId?'응답 문항 수가 부족하거나 채점 확인 중입니다.':'평가를 선택해 주세요.'}</p>:<DomainBar key={domain} domain={domain} value={value} index={index}/>)}</div>{hasLegacy && <p className="form-note legacy-note">자료와 가능성은 새 영역으로 실시한 진단만 반영합니다. 이전 영역의 점수는 진단 기록에서 확인하세요.</p>}</section>
-        <section className="panel dashboard-panel"><div className="panel-heading"><div><h2>최근 진단 기록</h2><p>최근 결과부터 표시해요</p></div><button className="text-button" onClick={() => setTab("records")}>전체 보기 <ArrowRight size={17}/></button></div>
-          {results.length ? <div className="recent-list">{results.slice(0, 5).map((result) => {
-            const student = students.find((item) => item.id === result.studentId);
-            return <div key={result.id}><div><strong>{student?.name ?? "학생"}</strong><p>{student?.grade}학년 · {new Date(result.completedAt).toLocaleDateString("ko-KR")}</p></div><span className="badge">{result.totalScore}점</span></div>;
-          })}</div> : <div className="empty-state"><ClipboardList size={30}/><p>아직 진단 기록이 없어요.</p></div>}
-        </section>
-      </div>
-      <section className="admin-callout"><div><h2>학생의 다음 배움을 준비해요</h2><p>학생을 등록하고, 진단을 시작해 보세요.</p></div><button className="button button-primary" onClick={() => setTab("students")}>학생 관리 <ArrowRight size={19}/></button></section>
-    </>}
+  const menus=([["overview","학습 대시보드"],["students","학생 관리"],["records","진단 기록"],["keys","평가·정답 설정"],["feedback","피드백 자료"],["schools","학교 관리"],["administrators","관리자·운영 설정"]] as const).filter(([id])=>id==='administrators'||id==='schools'?actor?.role==='super':id==='keys'?Boolean(actor&&(actor.role==='super'||actor.scopeMode!=='class')):true);
+  const activeMenu=menus.find(([id])=>id===tab)?.[1]??'학습 관리';
+  return <div className="container admin-content admin-workspace">
+    <aside className="admin-sidebar"><div className="admin-sidebar-title"><BookOpenCheck size={25}/><div><strong>선생님 관리실</strong><span>수리력 한걸음</span></div></div><nav className="admin-tabs admin-side-nav" aria-label="관리 메뉴">{menus.map(([id,label])=><button key={id} aria-current={tab===id?'page':undefined} className={tab===id?'active':''} onClick={()=>{setTab(id);setDetail(null);}}>{id==='overview'?<BarChart3 size={19}/>:id==='students'?<Users size={19}/>:id==='records'?<ClipboardList size={19}/>:id==='keys'?<BookOpenCheck size={19}/>:<Settings2 size={19}/>}<span>{label}</span></button>)}</nav><p className="admin-sidebar-help">학생 관리에서 학생을 선택하면 답안과 원본 파일을 볼 수 있습니다.</p></aside>
+    <div className="admin-main"><header className="admin-page-heading"><div><p>{actor?.role==='super'?'최고관리자':actor?.scopeMode==='class'?'학급 관리자':'교사 관리'}</p><h1>{activeMenu}</h1><span>{tab==='overview'?'우리 학생들의 참여와 배움을 한눈에 살펴보세요.':'필요한 정보를 선택하고 관리하세요.'}</span></div><div className="button-row"><button className="button button-outline" onClick={onRefresh}>새로고침</button><button className="button button-outline" onClick={onLogout}><LogOut size={17}/> 관리 종료</button></div></header>
+    {error&&<p role="alert" className="alert">{error}</p>}
+    {tab==='overview'&&<AdminOverview students={students} results={results} onStudent={(student,resultId)=>setDetail({student,resultId})} onStudents={()=>setTab('students')} onKeys={()=>setTab('keys')} onRecords={()=>setTab('records')} onExport={onExport} canEditKeys={Boolean(actor&&(actor.role==='super'||actor.scopeMode!=='class'))}/>}
 
     {!detail && tab === "students" && <section className="panel">
       <div className="panel-toolbar"><div><h2>학생 목록</h2><p className="muted">학교별 학생 정보와 학년을 확인하고, 기존 학생의 학교를 배정하세요.</p></div><div className="toolbar-controls"><select aria-label="학교별 학생 조회" value={schoolFilter} onChange={event=>setSchoolFilter(event.target.value)}><option value="">전체 학교</option><option value="unassigned">학교 미지정</option>{schoolOptions.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><SearchInput value={query} onChange={setQuery}/><button className="button button-primary" onClick={onAdd}><Plus size={19}/> 학생 추가</button></div></div>
@@ -298,7 +273,8 @@ function AdminPanel({ students, results, stats, error, onAdd, onExport, onLogout
     {!detail && tab === 'keys' && <AnswerKeyEditor onSaved={onRefresh} schoolId={typeof document==='undefined'?'':document.cookie.split('; ').find(v=>v.startsWith('school_scope='))?.slice(13)??''}/>}
     {!detail && tab === 'feedback' && <FeedbackLibrary/>}
     {accountStudent && <Modal title="학생 로그인 관리" onClose={() => setAccountStudent(null)}><StudentAccountEditor key={accountStudent.id} student={accountStudent}/></Modal>}
-    <p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 로그아웃해 주세요.</p>
+    <p className="admin-session-note"><ShieldCheck size={18}/> 공용 기기에서는 사용 후 관리 종료를 눌러 주세요.</p>
+    </div>
   </div>;
 }
 
