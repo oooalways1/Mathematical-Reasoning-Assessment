@@ -184,3 +184,40 @@ console.log('PASS: blank answers count as zero over all domain items; distinct s
 const originalInputs=await detail(await api.evidence.GET(request('/api/assessment-evidence?assessmentId='+resultA.result.id,'GET',null,'student')));
 assert.equal(originalInputs.answers.q1,'2');assert.equal(originalInputs.answers.q2,'⑤');assert.equal(originalInputs.evidence.audit_complete,0);
 console.log('PASS: original submitted values remain available after regrading, including direct-entry records');
+
+// Destructive original-file management is scoped to teachers. Release both
+// global and submission quota atomically, preserving submitted values/history.
+sql.prepare('UPDATE original_storage_usage SET used_bytes=? WHERE id=1').run(bytes.length);
+assert.equal(originals.canDelete,false);
+assert.equal((await detail(await api.files.GET(request('/api/assessment-files?assessmentId='+scanId)))).canDelete,true);
+assert.equal((await api.files.DELETE(request(fileUrl,'DELETE',null,'student'))).status,401);
+assert.equal((await api.files.DELETE(request(fileUrl,'DELETE',null,'guest'))).status,401);
+assert.equal((await api.files.DELETE(request(fileUrl,'DELETE',null,'teacher','https://foreign.test'))).status,403);
+assert.equal((await api.files.DELETE(request('/api/assessment-files?assessmentId=not-found&all=1','DELETE'))).status,404);
+sql.prepare("INSERT INTO administrators(id,firebase_uid,login_id,role,active,session_version,created_at) VALUES('outside-teacher','outside-uid','outside','school',1,1,?)").run(new Date().toISOString());
+const outsideValue='outside-teacher.1.'+(Date.now()+60000),outsideCookie=outsideValue+'.'+await api.auth.signSession('admin.'+outsideValue);
+const outsideRequest=new Request(origin+fileUrl,{method:'DELETE',headers:{Origin:origin,Cookie:'admin_session='+outsideCookie}});
+assert.equal((await api.files.DELETE(outsideRequest)).status,404);
+const beforeDelete=await detail(await api.evidence.GET(request('/api/assessment-evidence?assessmentId='+scanId,'GET',null,'student')));
+assert.equal((await detail(await api.files.DELETE(request(fileUrl,'DELETE')))).deleted,1);
+assert.equal(sql.prepare('SELECT used_bytes FROM original_storage_usage WHERE id=1').get().used_bytes,0);
+assert.equal(sql.prepare('SELECT COUNT(*) n FROM original_upload_chunks').get().n,0);
+assert.equal(sql.prepare('SELECT COUNT(*) n FROM original_upload_batches').get().n,0);
+assert.equal((await api.files.GET(request(fileUrl,'GET',null,'student'))).status,404);
+const deletedView=await detail(await api.files.GET(request('/api/assessment-files?assessmentId='+scanId,'GET',null,'student')));
+assert.equal(deletedView.files.length,0);assert.equal(deletedView.deletedFiles.length,1);assert.equal(deletedView.canDelete,false);
+assert.deepEqual(await detail(await api.evidence.GET(request('/api/assessment-evidence?assessmentId='+scanId,'GET',null,'student'))),beforeDelete);
+assert.equal((await detail(await api.files.DELETE(request(fileUrl,'DELETE')))).deleted,0);
+assert.equal(sql.prepare('SELECT used_bytes FROM original_storage_usage WHERE id=1').get().used_bytes,0);
+// Re-upload succeeds after quota is reclaimed, and deleting one file preserves
+// the sibling in the same batch and its exact bytes/quota.
+const multi=new FormData();for(const name of ['one.pdf','two.pdf'])multi.append('files',new File([bytes],name,{type:'application/pdf'}));
+await detail(await api.files.POST(new Request(origin+'/api/assessment-files?assessmentId='+scanId,{method:'POST',headers:{Origin:origin,Cookie:'student_session='+student},body:multi})));
+const siblings=await detail(await api.files.GET(request('/api/assessment-files?assessmentId='+scanId)));
+await detail(await api.files.DELETE(request('/api/assessment-files?assessmentId='+scanId+'&fileId='+siblings.files[0].id,'DELETE')));
+assert.equal(sql.prepare('SELECT used_bytes FROM original_storage_usage WHERE id=1').get().used_bytes,bytes.length);
+assert.equal(sql.prepare('SELECT bytes FROM original_upload_batches WHERE assessment_id=?').get(scanId).bytes,bytes.length);
+await detail(await api.files.DELETE(request('/api/assessment-files?assessmentId='+scanId+'&all=1','DELETE')));
+assert.equal(sql.prepare('SELECT used_bytes FROM original_storage_usage WHERE id=1').get().used_bytes,0);
+assert.equal(sql.prepare('SELECT COUNT(*) n FROM original_upload_deletions WHERE assessment_id=?').get(scanId).n,3);
+console.log('PASS: teacher-only original deletion, CSRF protection, exact quota reclamation, repeat/bulk deletes, tombstones and answer/OCR preservation');

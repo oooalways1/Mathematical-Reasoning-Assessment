@@ -9,8 +9,9 @@ import { normalizeUsername, USERNAME_PATTERN, USERNAME_GUIDE, USERNAME_ERROR } f
 import SchoolSelect from './school-select';
 import Diagnosis from './diagnosis';
 import MyResults from './my-results';
+import MathPlayground from './math-playground';
 
-export type PortalPage = "home" | "signup" | "login" | "diagnosis" | "results";
+export type PortalPage = "home" | "signup" | "login" | "diagnosis" | "results" | "playground";
 type Navigation = { onTeacherSignup?: () => void; onNavigate: (page: PortalPage) => void; onGradeChange?: (grade: Grade) => void; onAuthenticated?: (student: StudentProfile) => void };
 const domainIcons = [Calculator, TrendingUp, Shapes, ChartNoAxesCombined];
 
@@ -21,6 +22,7 @@ export default function StudentPortal({ page, initialGrade, onNavigate, onGradeC
     {(page === "signup" || page === "login") && <AccountForm key={page} mode={page} onTeacherSignup={onTeacherSignup} onNavigate={onNavigate} onGradeChange={onGradeChange} onAuthenticated={onAuthenticated}/>}
     {page === "diagnosis" && <Diagnosis key={student?.id ?? initialGrade} student={student} sessionLoading={sessionLoading} initialGrade={initialGrade} onNavigate={onNavigate}/>}
     {page === "results" && <MyResults student={student} onNavigate={onNavigate}/>}
+    {page === "playground" && <MathPlayground/>}
   </>;
 }
 
@@ -104,7 +106,7 @@ function AccountForm({ mode, onNavigate, onGradeChange, onAuthenticated, onTeach
       <div id="account-readiness" className="readiness-note" role="status"><LockKeyhole size={19}/><p>{signup ? "아이디와 비밀번호를 기억해 주세요." : "내 아이디로 로그인해요."}<br/><small>비밀번호를 잊었다면 선생님께 문의해 주세요.</small></p></div>
       <form className="form-stack" onSubmit={handleSubmit} aria-describedby="account-readiness" autoComplete="off">
         {signup && <><SchoolSelect value={schoolId} onChange={setSchoolId}/><label htmlFor="student-name">이름<input id="student-name" name="name" placeholder="이름을 입력해 주세요" maxLength={40}/></label><div className="form-columns"><label htmlFor="student-grade">학년<select id="student-grade" name="grade" defaultValue=""><option value="" disabled>학년 선택</option>{GRADES.map(grade => <option key={grade} value={grade}>{grade}학년</option>)}</select></label><label htmlFor="student-classroom">반 <small className="optional-label">선택</small><input id="student-classroom" name="classroom" placeholder="예: 2반" maxLength={30}/></label></div></>}
-        <label htmlFor="student-username">아이디<div className="input-with-icon"><UserRound size={19}/><input id="student-username" name="username" type="text" placeholder={signup ? "예: 민수 또는 1234" : "아이디를 입력해 주세요"} maxLength={signup ? 40 : 254} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" aria-describedby="username-help" required/></div><small id="username-help">{signup ? `${USERNAME_GUIDE} · 대소문자는 구분하지 않아요.` : "이전에 이메일로 가입했다면 이메일을 입력해 주세요."}</small></label>
+        <label htmlFor="student-username">아이디<div className="input-with-icon"><UserRound size={19}/><input id="student-username" name="username" type="text" placeholder={signup ? "예: 민수 또는 1234" : "아이디를 입력해 주세요"} maxLength={signup ? 40 : 254} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" aria-describedby={signup ? "username-help" : undefined} required/></div>{signup && <small id="username-help">{USERNAME_GUIDE}</small>}</label>
         <label htmlFor="student-password">비밀번호 {signup && <small>최소 4자리</small>}<div className="password-input"><input id="student-password" name="password" type={showPassword ? "text" : "password"} placeholder={signup ? "최소 4자리로 입력해 주세요" : "비밀번호를 입력해 주세요"} autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 4 : undefined} maxLength={128}/><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}>{showPassword ? <EyeOff size={20}/> : <Eye size={20}/>}</button></div></label>
         {signup && <label htmlFor="password-confirm">비밀번호 확인<input id="password-confirm" name="passwordConfirm" type="password" placeholder="비밀번호를 한 번 더 입력해 주세요" autoComplete="new-password" maxLength={128}/></label>}
         {error && <p className="alert" role="alert">{error}</p>}{notice && <p className="success-message" role="status">{notice}</p>}

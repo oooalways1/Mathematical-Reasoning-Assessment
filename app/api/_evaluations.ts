@@ -13,7 +13,7 @@ export const evaluationSchema=[
 ];
 let ready:Promise<unknown>|undefined;
 export async function ensureEvaluations(){
-  if(!ready)ready=(async()=>{try{if(await db().prepare("SELECT value FROM app_settings WHERE key='runtime_initialized_v12'").first())return;}catch{/* Fresh database: initialize below. */}
+  if(!ready)ready=(async()=>{try{if(await db().prepare("SELECT value FROM app_settings WHERE key='runtime_initialized_v13'").first())return;}catch{/* Fresh database: initialize below. */}
     await db().batch(evaluationSchema.map(sql=>db().prepare(sql)));
     await ensureSchools();await ensureTenancy();
     for(const [table,column,ddl] of [['assessments','graded_key_version','TEXT REFERENCES evaluation_revisions(version)'],['grading_reviews','response_state',"TEXT NOT NULL DEFAULT 'answered'"]]){
@@ -36,6 +36,7 @@ export async function ensureEvaluations(){
     }
     // Preserve published legacy evaluations in each existing active school, exactly once.
     await db().batch([db().prepare("INSERT OR IGNORE INTO evaluation_forms(id,title,code,grade,status,version,definition,updated_at,school_id)\nSELECT 'school-'||s.id||'-'||f.id,f.title,f.code,f.grade,f.status,'school-'||s.id||'-'||f.version,f.definition,f.updated_at,s.id\nFROM evaluation_forms f CROSS JOIN schools s WHERE f.school_id IS NULL AND f.status='active' AND s.active=1\nAND NOT EXISTS(SELECT 1 FROM evaluation_trash t WHERE t.form_id=f.id)\nAND NOT EXISTS(SELECT 1 FROM app_settings WHERE key='school_evaluation_copy_done')"),db().prepare("INSERT OR IGNORE INTO evaluation_revisions(version,form_id,title,code,grade,definition,created_at)\nSELECT version,id,title,code,grade,definition,updated_at FROM evaluation_forms WHERE school_id IS NOT NULL\nAND NOT EXISTS(SELECT 1 FROM app_settings WHERE key='school_evaluation_copy_done')"),db().prepare("INSERT OR IGNORE INTO app_settings(key,value) VALUES('school_evaluation_copy_done','1')")]);
+    await db().prepare("INSERT OR IGNORE INTO app_settings(key,value) VALUES('runtime_initialized_v13','1')").run();
   })().catch(error=>{ready=undefined;throw error;});
   await ready;
 }
