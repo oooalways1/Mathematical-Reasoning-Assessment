@@ -42,17 +42,32 @@ export default function AnswerKeyEditor({schoolId,onSaved}:{schoolId?:string;onS
     change(next.definition);setNotice(next.filled?next.filled+'개 문항에 예시 문제·정답·풀이·복습을 채웠습니다. 실제 검사지에 맞게 수정하고 확인 후 공개하세요.':'비어 있는 새 문항이 없습니다. 입력한 문제의 정답은 추측하지 않습니다. 문항별 예시 버튼이나 전체 예시 구성을 이용하세요.');
   }
   function fillOne(index:number){if(!definition)return;const item=definition.items[index];if((item.topic||item.answers.length||item.guidance)&&!window.confirm((index+1)+'번을 연습용 예시 문제와 정답으로 바꿀까요?'))return;itemChange(index,exampleItem(grade,item,index));setNotice((index+1)+'번에 연습용 예시를 채웠습니다. 내용을 수정할 수 있습니다.');}
-  const visible=forms.filter(form=>form.grade===grade&&Boolean(form.trashed)===showDeleted);
+
+  const [filter,setFilter]=useState('');
+  const [schoolNames,setSchoolNames]=useState<Record<string,string>>({});
+  useEffect(()=>{
+    const controller=new AbortController();
+    fetch('/api/admin/schools',{signal:controller.signal,cache:'no-store'})
+      .then(async r=>r.ok?await r.json() as {schools:{id:string;name:string;region:string}[]}:null)
+      .then(data=>{if(data?.schools)setSchoolNames(Object.fromEntries(data.schools.map((s:{id:string;name:string;region:string})=>[s.id,[s.name,s.region].filter(Boolean).join(' · ')])));})
+      .catch(()=>{ /* Keep the evaluation list usable if names are unavailable. */ });
+    return ()=>controller.abort();
+  },[]);
+  const scopeLabel=(f:EvaluationRecord)=>f.schoolId ? schoolNames[f.schoolId]||'학교 검사 · '+f.schoolId.slice(0,6) : '공통 양식';
+  const catalog=forms.filter(f=>f.grade===grade&&Boolean(f.trashed)===showDeleted);
+  const visible=catalog.filter(f=>[scopeLabel(f),f.title,f.code].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
+
   const exampleCount=definition?.items.filter(item=>item.example).length??0;
   return <section className="panel numbered-answer-panel evaluation-editor">
     <div className="section-heading"><div><h2>평가별 문항 · 정답 설정</h2><p>평가를 A형·B형처럼 구분하고, 문항과 정답표를 자유롭게 수정하세요.</p></div><button className="button button-outline" disabled={busy||loading} onClick={()=>{if(mayLeave()){setDefinition(null);setSelected('');setDirty(false);void load();}}}>목록 새로고침</button></div>
     <p className="form-note">정답표 저장 시 같은 문항으로 제출된 기존 답안을 재채점합니다. 문항 구성·유형·내용이 바뀐 기록은 제외하고 원래 기준을 보존합니다. 재채점 중에는 화면을 닫지 마세요.</p><button className="button button-outline" disabled={busy} onClick={()=>void resumeRegrades()}>중단된 재채점 이어서 실행</button>
-    <label className="answer-key-grade">학년<select value={grade} disabled={busy} onChange={e=>{if(mayLeave()){setGrade(Number(e.target.value) as Grade);setDefinition(null);setSelected('');setDirty(false);}}}>{GRADES.map(g=><option key={g} value={g}>{g}학년</option>)}</select></label>
-    <div className="evaluation-catalog-heading"><div><h3>1. 평가 고르기</h3><p className="muted">검사지마다 이름표를 붙여 관리해요. 카드를 누르면 아래에서 수정할 수 있습니다.</p></div><button className="button button-outline" disabled={busy} onClick={()=>{if(mayLeave()){setShowDeleted(v=>!v);setDefinition(null);setSelected('');setDirty(false);}}}>{showDeleted?'평가 목록으로':'삭제된 평가 보기'}</button></div>
+    <label className="answer-key-grade">학년<select value={grade} disabled={busy} onChange={e=>{if(mayLeave()){setFilter('');setGrade(Number(e.target.value) as Grade);setDefinition(null);setSelected('');setDirty(false);}}}>{GRADES.map(g=><option key={g} value={g}>{g}학년</option>)}</select></label>
+    <div className="evaluation-catalog-heading"><div><h3>1. 평가 고르기</h3><p className="muted">검사지마다 이름표를 붙여 관리해요. 카드를 누르면 아래에서 수정할 수 있습니다.</p></div><button className="button button-outline" disabled={busy} onClick={()=>{if(mayLeave()){setFilter('');setShowDeleted(v=>!v);setDefinition(null);setSelected('');setDirty(false);}}}>{showDeleted?'평가 목록으로':'삭제된 평가 보기'}</button></div>
+    <div className="catalog-find"><input type="search" aria-label="학교 또는 평가 검색" placeholder="학교명, 평가 이름, 이름표 검색" value={filter} onChange={e=>setFilter(e.target.value)}/><span role="status">{visible.length} / {catalog.length}개</span></div>
     <div className="evaluation-list">{visible.map(form=><article className={'evaluation-card '+(selected===form.id?'selected':'')} key={form.id}>
-      <button className="evaluation-card-open" disabled={busy||form.trashed} onClick={()=>{if(mayLeave())open(form);}}><span className={'evaluation-state state-'+(form.trashed?'deleted':form.status)}>{form.trashed?'삭제됨':form.status==='active'?'학생 참여 중':form.status==='archived'?'평가 종료':'작성 중 · 비공개'}</span><strong>{form.title}</strong><span className="evaluation-paper-name">검사지 이름표 · {form.code}</span><span>{form.grade}학년 · {form.items.length}문항</span><small>수정 {new Date(form.updatedAt).toLocaleDateString('ko-KR')}</small></button>
+      <button className="evaluation-card-open" disabled={busy||form.trashed} onClick={()=>{if(mayLeave())open(form);}}><span className={'evaluation-state state-'+(form.trashed?'deleted':form.status)}>{form.trashed?'삭제됨':form.status==='active'?'학생 참여 중':form.status==='archived'?'평가 종료':'작성 중 · 비공개'}</span><span className="form-school">{scopeLabel(form)}</span><strong>{form.title}</strong><span className="evaluation-paper-name">검사지 이름표 · {form.code}</span><span>{form.grade}학년 · {form.items.length}문항</span><small>수정 {new Date(form.updatedAt).toLocaleDateString('ko-KR')}</small></button>
       <div className="evaluation-card-actions">{form.trashed?<button className="button button-outline" disabled={busy} onClick={()=>void manageTrash(form,true)}>평가 복구</button>:<><button className="text-button" disabled={busy} onClick={()=>{if(mayLeave())open(form);}}>{selected===form.id?'선택한 평가':'문항·정답 수정'}</button><button className="text-button delete-action" disabled={busy} onClick={()=>void manageTrash(form,false)}>평가 삭제</button></>}</div>
-    </article>)}</div>{!loading&&!visible.length&&<p className="form-note">{showDeleted?'삭제된 평가가 없습니다.':'아래에서 새 평가를 만들어 주세요.'}</p>}
+    </article>)}</div>{!loading&&!visible.length&&<p className="form-note">{filter.trim()?'검색한 평가가 없습니다.':showDeleted?'삭제된 평가가 없습니다.':'아래에서 새 평가를 만들어 주세요.'}</p>}
     {loading&&<p role="status">평가 목록을 불러오는 중…</p>}
     <div className="evaluation-new-heading">{schoolId&&templates.length>0&&<label>공통 평가 복사<select defaultValue="" onChange={e=>{const t=templates.find(t=>t.id===e.target.value);if(t&&mayLeave()){setDefinition(structuredClone(t));setSelected('');setVersion(null);setDirty(true);setConfirmed(false);setGrade(t.grade);}e.target.value='';}}><option value="">학교 평가로 복사할 공통 템플릿 선택</option>{templates.map(t=><option key={t.id} value={t.id}>{t.title} · {t.code}</option>)}</select></label>}<h3>2. 새 평가 만들기</h3><p className="muted">직접 입력하거나 예시 버튼으로 시작할 수 있어요.</p></div><div className="evaluation-create"><label>문항 수<input type="number" min={1} max={60} value={newCount} onChange={e=>setNewCount(Number(e.target.value))}/></label><button className="button button-primary" disabled={busy||loading} onClick={()=>start(false)}>빈 평가 만들기</button><button className="button button-outline" disabled={busy||loading} onClick={()=>start(true)}>기존 문항 구성 가져오기</button></div>
     {definition&&<fieldset disabled={busy} className="evaluation-fields">

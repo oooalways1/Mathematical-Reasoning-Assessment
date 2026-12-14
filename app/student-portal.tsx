@@ -33,7 +33,7 @@ function Landing({ onNavigate, student, sessionLoading }: Navigation & { student
       <div className="home-welcome">
         <p className="hero-pill"><GraduationCap size={17}/> 초등 1·2·3학년 수리력 진단</p>
         <h1 id="home-title">{student ? <>{student.name}님,<br/>오늘도 <em>한 걸음!</em></> : <>나의 수학 실력,<br/><em>어디까지 자랐을까?</em></>}</h1>
-        <p className="home-description">나에게 필요한 배움을 찾아요.</p>
+        <p className="home-description">{student ? '검사지를 준비하고 내 답을 적어 봐요.' : '답을 입력하고 나에게 맞는 연습을 찾아요.'}</p>
         <div className="home-actions" aria-label="바로 시작하기">
           <button className="home-action home-action-primary" disabled={sessionLoading} onClick={()=>onNavigate(student ? 'diagnosis' : 'login')}>
             <span className="home-action-icon"><ClipboardList size={27}/></span><span className="home-action-copy"><strong>{sessionLoading ? '계정 확인 중…' : '진단 시작하기'}</strong><span>{student ? '우리 학년 답안을 입력해요.' : '로그인하고 답안을 입력해요.'}</span></span><ArrowRight size={23}/>
@@ -47,8 +47,8 @@ function Landing({ onNavigate, student, sessionLoading }: Navigation & { student
       <div className="home-illustration" aria-hidden="true"><span className="mascot-speech">같이 해 볼까?</span><img src="/illustrations/math-friends.webp" width={1000} height={667} fetchPriority="high" alt=""/><span className="notebook-sticker">한 걸음씩, 함께 자라요!</span></div>
     </section>
     <section className="home-flow" aria-labelledby="home-flow-title">
-      <h2 id="home-flow-title">이렇게 이용해요</h2>
-      <ol><li><span>1</span><div><strong>학교 선택 · 회원가입</strong><p>내 학교와 학년을 등록해요.</p></div></li><li><span>2</span><div><strong>진단 답안 제출</strong><p>선택한 검사지의 답을 입력해요.</p></div></li><li><span>3</span><div><strong>결과 확인 · 맞춤 복습</strong><p>부족한 내용을 알고 연습해요.</p></div></li></ol>
+      <h2 id="home-flow-title">{student ? "오늘의 세 걸음" : "이렇게 이용해요"}</h2>
+      <ol><li><span>1</span><div><strong>{student?'검사지 고르기':'학교 선택 · 회원가입'}</strong><p>{student?'종이와 같은 이름을 찾아요.':'내 학교와 학년을 등록해요.'}</p></div></li><li><span>2</span><div><strong>진단 답안 제출</strong><p>직접 쓰거나 사진을 올려요.</p></div></li><li><span>3</span><div><strong>결과 확인 · 맞춤 복습</strong><p>힌트를 보고 다시 풀어 봐요.</p></div></li></ol>
     </section>
     <details className="home-guide" id="guide">
       <summary><span><CircleHelp size={19}/> 어떤 내용을 진단하나요?</span><span className="home-guide-toggle" aria-hidden="true">+</span></summary>
