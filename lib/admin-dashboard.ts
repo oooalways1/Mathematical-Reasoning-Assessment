@@ -1,7 +1,7 @@
 import {domains} from './assessment';
 import type {DomainMetrics} from './result-metrics';
 export type DashboardStudent={id:string;name:string;grade:number;classroom:string;schoolId?:string|null;schoolName?:string|null;schoolRegion?:string|null;createdAt:string;latestScore?:number|null;assessmentCount?:number};
-export type DashboardResult={id:string;studentId:string;totalScore:number;maxScore:number;domains:Record<string,number>;completedAt:string;comparisonGroup?:string|null;grade?:number;domainMetrics?:Record<string,DomainMetrics>;keyVersion?:string|null;evaluationId?:string|null;evaluationSchoolId?:string|null;evaluationTitle?:string|null;evaluationCode?:string|null;pending?:number;unanswered?:number};
+export type DashboardResult={itemResults?:{id:string;number:number;topic:string;correct:boolean;blank:boolean;pending:boolean}[];id:string;studentId:string;totalScore:number;maxScore:number;domains:Record<string,number>;completedAt:string;comparisonGroup?:string|null;grade?:number;domainMetrics?:Record<string,DomainMetrics>;keyVersion?:string|null;evaluationId?:string|null;evaluationSchoolId?:string|null;evaluationTitle?:string|null;evaluationCode?:string|null;pending?:number;unanswered?:number};
 export function scorePercent(result:DashboardResult){return Number.isFinite(result.totalScore)&&Number.isFinite(result.maxScore)&&result.maxScore>0?Math.max(0,Math.min(100,Math.round(result.totalScore/result.maxScore*100))):null;}
 export function pendingCount(result:DashboardResult){return result.pending??Object.values(result.domainMetrics??{}).reduce((sum,d)=>sum+d.pending,0);}
 export function blankCount(result:DashboardResult){return result.unanswered??Object.values(result.domainMetrics??{}).reduce((sum,d)=>sum+d.unanswered,0);}

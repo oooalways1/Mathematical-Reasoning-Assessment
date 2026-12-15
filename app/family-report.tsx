@@ -1,0 +1,7 @@
+"use client";
+import type {DiagnosisResult,StudentProfile} from '@/lib/diagnosis-model';
+export default function FamilyReport({result,student}:{result:DiagnosisResult;student:Pick<StudentProfile,"name"|"classroom"|"schoolName">&{grade:number}}){
+ const areas=Object.entries(result.domainMetrics??{});
+ const weak=[...areas].filter(([,m])=>m.total>0).sort((a,b)=>(a[1].accuracy??101)-(b[1].accuracy??101)).slice(0,2);
+ return <article className="family-sheet"><header><p>수리력 한걸음 · 가정으로 보내는 배움 소식</p><h2>{student.name} 학생의 수리력 진단 결과</h2><p>{student.schoolName} · {student.grade}학년 {student.classroom}</p></header><p>{result.evaluationTitle??'수리력 진단'} · {new Date(result.completedAt).toLocaleDateString('ko-KR')}</p><div className="family-score"><strong>{result.pending?'채점 확인 중':result.totalScore+' / '+result.maxScore+'점'}</strong><span>정답 {result.correct??0} · 다시 살펴볼 문항 {(result.incorrect??0)+(result.unanswered??0)}개</span></div><h3>영역별 배움</h3>{areas.map(([name,m])=><div className="family-area" key={name}><b>{name}</b><span>{m.pending?'확인 중':m.accuracy+'%'} · {m.total}문항 중 {m.correct}문항 정답</span></div>)}<h3>가정에서 함께해 주세요</h3><p>{weak.length?weak.map(([name])=>name).join(', ')+' 영역의 문제를 함께 살펴봐 주세요.':'검사지의 풀이 과정을 함께 살펴봐 주세요.'} 정답을 바로 알려주기보다 “어떻게 생각했니?”라고 물어보고 학생의 설명을 들어 주세요.</p><p>한 번에 많은 문제보다 하루 한두 문제를 천천히 풀고, 풀이를 그림이나 말로 설명해 보도록 도와주세요.</p><footer>이 결과는 이번 검사의 학습 내용을 살펴보는 자료입니다. 문항 수와 풀이 과정을 함께 확인해 주세요.</footer></article>;
+}

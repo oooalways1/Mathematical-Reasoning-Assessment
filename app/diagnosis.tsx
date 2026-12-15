@@ -6,6 +6,7 @@ import type { DiagnosisResult, StudentProfile } from '@/lib/diagnosis-model';
 import { readAnswerFiles, type ScanResult } from '@/lib/scan-answers';
 import type { PortalPage } from './student-portal';
 import {PaperPicker,AnswerProgress} from './answer-navigation';
+import AnswerDraft,{draftKey} from './answer-draft';
 import LearningJourney from './learning-journey';
 import NotebookHeading from './notebook-heading';
 import { evaluationLabel,itemTypeLabel, type PublicEvaluation } from '@/lib/evaluations';
@@ -83,7 +84,7 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
     try {
       const response = await fetch('/api/diagnosis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evidence:method==='scan'?{...scanAudit.current,text:scan?.text,reviewed,files:files.map(f=>({name:f.name,size:f.size,type:f.type}))}:undefined,answers: Object.fromEntries(items.map(item => [item.id, answers[item.id] ?? ''])), method, formId: chosen?.id, keyVersion: status.keyVersion }) });
       const data = await response.json() as { result: DiagnosisResult; error?: string }; if (!response.ok) throw new Error(data.error || '결과를 저장하지 못했어요.');
-      if(method==='scan'){const eligible=files.filter(f=>f.size<=2*1024*1024);const excluded=files.length-eligible.length;if(eligible.length){try{const form=new FormData();for(const file of eligible)form.append('files',file);const archive=await fetch('/api/assessment-files?assessmentId='+encodeURIComponent(data.result.id),{method:'POST',body:form});const saved=await archive.json() as {error?:string};if(!archive.ok)throw new Error(saved.error);setArchiveNotice(`원본 ${eligible.length}개를 보관했습니다.${excluded?' 2MB를 넘는 '+excluded+'개 파일은 보관되지 않았습니다. 원본을 별도로 보관하세요.':''}`);}catch(e){setArchiveNotice('채점은 저장됐지만 원본 보관에 실패했습니다. 원본을 별도로 보관하세요. '+(e instanceof Error?e.message:''));}}else setArchiveNotice('채점과 수정 이력은 저장됐습니다. 원본은 파일당 2MB 한도를 넘어 보관되지 않았습니다. 별도로 보관하세요.');}setResult(data.result);
+      if(method==='scan'){const eligible=files.filter(f=>f.size<=2*1024*1024);const excluded=files.length-eligible.length;if(eligible.length){try{const form=new FormData();for(const file of eligible)form.append('files',file);const archive=await fetch('/api/assessment-files?assessmentId='+encodeURIComponent(data.result.id),{method:'POST',body:form});const saved=await archive.json() as {error?:string};if(!archive.ok)throw new Error(saved.error);setArchiveNotice(`원본 ${eligible.length}개를 보관했습니다.${excluded?' 2MB를 넘는 '+excluded+'개 파일은 보관되지 않았습니다. 원본을 별도로 보관하세요.':''}`);}catch(e){setArchiveNotice('채점은 저장됐지만 원본 보관에 실패했습니다. 원본을 별도로 보관하세요. '+(e instanceof Error?e.message:''));}}else setArchiveNotice('채점과 수정 이력은 저장됐습니다. 원본은 파일당 2MB 한도를 넘어 보관되지 않았습니다. 별도로 보관하세요.');}try{localStorage.removeItem(draftKey(student.id,chosen!.id,chosen!.version));}catch{}setResult(data.result);
     } catch (error) { setError(error instanceof Error ? error.message : '결과를 저장하지 못했어요.'); }
     finally { postingRef.current = false; setSubmitting(false); }
   }
@@ -95,6 +96,7 @@ export default function Diagnosis({ student, initialGrade, sessionLoading, onNav
     {student && <p className="muted">{student.schoolName ?? "학교 미지정 · 선생님께 학교 배정을 요청해 주세요."} {student.schoolRegion}</p>}
     {student && <PaperPicker forms={forms} selected={formId} disabled={busy||submitting} loading={loadingForms}
       choose={chooseForm} reload={()=>{if(!answered||window.confirm('입력한 답안이 지워집니다. 목록을 다시 불러올까요?'))setRefresh(n=>n+1);}}/>}
+    {student&&chosen&&<AnswerDraft key={student.id+chosen.id+chosen.version} studentId={student.id} formId={chosen.id} version={chosen.version} answers={answers} active={method==="manual"} completed={!!result} restore={saved=>{setAnswers(Object.fromEntries(chosen.items.filter(i=>typeof saved[i.id]==="string").map(i=>[i.id,saved[i.id]])));setMethod("manual");setError("");}}/>}
     {(!student||chosen)&&<><div className="diagnosis-status"><span className="badge">{grade}학년{count>0?' · 총 '+count+'문항':''}</span>{chosen&&<strong>{chosen.code==="기본검사"?chosen.title:evaluationLabel(chosen)}</strong>}{(!student||chosen)&&<a className="text-button" href={'/answer-sheet?grade='+grade+(chosen?'&formId='+encodeURIComponent(chosen.id):'')} target="_blank" rel="noreferrer">이 평가 답안지 인쇄</a>}</div>
     <div className="submission-methods" aria-label="답안 제출 방법">
       <button disabled={busy || submitting || !!student && !chosen} className={`panel method-card ${method === 'manual' ? 'selected' : ''}`} aria-pressed={method === 'manual'} onClick={() => chooseMethod('manual')}><ClipboardList size={30}/><small>방법 1</small><h2>직접 답안 입력</h2><p>보기 번호를 누르거나 답을 써요.</p></button>

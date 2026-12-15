@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const bundle=await build({entryPoints:['lib/assessment-insights.ts'],bundle:true,write:false,format:'esm',platform:'node'});
+const {assessmentInsights}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const roster=[{id:'a',grade:1,classroom:'1반',schoolId:'x',schoolName:'학교'},{id:'b',grade:1,classroom:'1반',schoolId:'x',schoolName:'학교'},{id:'c',grade:1,classroom:'2반',schoolId:'x',schoolName:'학교'}];
+const item={id:'q',number:1,topic:'덧셈',pending:false};
+const latest=new Map([['a',{itemResults:[{...item,correct:true,blank:false}]}],['c',{pending:1,itemResults:[{...item,correct:false,blank:true}]}]]);
+const d=assessmentInsights(roster,latest);
+assert.deepEqual(d.rooms.map(r=>[r.total,r.submitted,r.pending]),[[2,1,0],[1,1,1]]);
+assert.deepEqual(d.items[0],{id:'q',number:1,topic:'덧셈',total:2,correct:1,blank:1,pending:0});
+assert.equal(assessmentInsights([],new Map()).items.length,0);
+console.log('PASS class attendance, distinct classes, blank denominator and item counts');
